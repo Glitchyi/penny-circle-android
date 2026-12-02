@@ -47,19 +47,21 @@ internal fun confettiState(p: ConfettiPiece, tMillis: Long, widthPx: Float, heig
     return Triple(Offset(x, y), p.rot + p.spin * t, alpha)
 }
 
+/** Two cannons at the bottom corners firing inward and upward, Raycast-style. */
 internal fun confettiPieces(random: Random = Random(7)): List<ConfettiPiece> =
-    List(CONFETTI_PARTICLES) {
+    List(CONFETTI_PARTICLES) { i ->
+        val fromLeft = i % 2 == 0
         ConfettiPiece(
-            x0 = 0.5f + (random.nextFloat() - 0.5f) * 0.16f,
-            vx = (random.nextFloat() - 0.5f) * 1700f,
-            vy = 1400f + random.nextFloat() * 1900f,
+            x0 = if (fromLeft) 0.03f else 0.97f,
+            vx = (if (fromLeft) 1f else -1f) * (350f + random.nextFloat() * 1150f),
+            vy = 1500f + random.nextFloat() * 2000f,
             w = 8f + random.nextFloat() * 10f,
             h = 10f + random.nextFloat() * 14f,
             rot = random.nextFloat() * 360f,
             spin = (random.nextFloat() - 0.5f) * 900f,
             colorIndex = random.nextInt(5),
             round = random.nextFloat() < 0.35f,
-            delayMs = (random.nextFloat() * 260).toLong()
+            delayMs = (random.nextFloat() * 220).toLong()
         )
     }
 
