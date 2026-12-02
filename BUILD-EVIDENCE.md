@@ -1,5 +1,11 @@
 # Build evidence — Penny Circle 0.3.1 (versionCode 4)
 
+## PR #1 cloud verification, 2 December 2026
+
+On the PR head `4bf4622`, Gradle 8.13 and JDK 21 completed `:core:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug`. Core passed 182 tests and skipped two optional evaluations (external UCI corpus and online iroh). Android JVM passed all 94. Release lint reported zero errors, 82 warnings and two hints. Debug assembly succeeded.
+
+The same tasks succeeded after adding the Android 11+ package visibility query required by `Telephony.Sms.getDefaultSmsPackage()` and clarifying Background tracking guidance. The query for SMS delivery receivers is present in the packaged debug manifest. The core suite covers duplicate references, equal-value payments with different references, Undo, and the circle snapshot before and after the hold. No production signing was performed.
+
 ## SMS reliability cloud handoff, 2 December 2026
 
 Core and Android JVM tests ran with 276 passes and two optional skips (UCI and online iroh). The API 36 emulator received a synthetic named-sender debit with the app backgrounded, recorded one ₹123.45 expense, and kept that total after a repeat, an OTP, and an ordinary phone-number message. The local status contained only the outcome and time. This exercise preceded final tightening of the debit abbreviation pattern and notification source checks. The emulator was closed. HyperOS, actual default SMS app notification fallback and overnight/Doze delivery still need validation. A final local signing run was interrupted for transfer to cloud. No signed artifact was verified for this checkpoint.

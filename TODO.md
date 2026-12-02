@@ -1,6 +1,6 @@
 # Penny Circle — scope and remaining work
 
-- [ ] Verify locked-screen SMS, background autostart, app battery settings and notification fallback on a physical Xiaomi 15 running HyperOS.
+- [ ] On a physical Xiaomi 15, verify the HyperOS autostart and battery menu paths, locked-screen and overnight delivery, and notifications from its actual default SMS app.
 
 - [x] Match the Calm Rings welcome collage and use themed feedback for existing snackbar messages and Undo actions.
 

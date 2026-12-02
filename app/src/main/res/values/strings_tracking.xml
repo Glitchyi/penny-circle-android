@@ -43,9 +43,9 @@
     <string name="sms_background_restricted">Android reports background activity is restricted.</string>
     <string name="sms_battery_exempt">Exempt from Android battery optimization.</string>
     <string name="sms_battery_optimized">Android battery optimization is enabled.</string>
-    <string name="sms_background_help">Android can deliver new bank SMS while the app is closed. After a force stop, open Penny Circle again. Phone settings can delay or block delivery.</string>
+    <string name="sms_background_help">Android can start Penny Circle for a new bank SMS when its process is closed. After a force stop, open Penny Circle again. The last result covers only direct bank SMS received while tracking. If an alert never reaches the app, its cause is unknown.</string>
     <string name="sms_app_info">Open app info</string>
-    <string name="sms_xiaomi_help">On Xiaomi, enable Background autostart under Settings → Apps (sometimes under Permissions). Under Settings → Battery → Penny Circle, choose No restrictions.</string>
+    <string name="sms_xiaomi_help">In Xiaomi Settings, search for Background autostart and enable Penny Circle. In Penny Circle app info, open Battery saver and choose No restrictions. Menu names vary by HyperOS version. Check autostart on the phone.</string>
     <string name="sms_no_history">No direct bank SMS recorded while tracking since installing this update.</string>
     <string name="sms_last_result">Last direct bank SMS · %1$s · %2$s</string>
     <string name="sms_added">Purchase added</string>
