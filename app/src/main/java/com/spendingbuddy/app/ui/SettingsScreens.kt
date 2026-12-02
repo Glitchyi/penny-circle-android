@@ -4,7 +4,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.spendingbuddy.app.R
 
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +104,7 @@ fun SettingsScreen(
     val listState = rememberLazyListState()
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { PennyToastHost(it) } },
         topBar = { ScreenTitle(context.getString(R.string.settings_settings), onBack) }
     ) { padding ->
         LazyColumn(

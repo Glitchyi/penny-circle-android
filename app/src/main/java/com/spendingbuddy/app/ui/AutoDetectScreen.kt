@@ -34,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import com.spendingbuddy.app.ui.system.PennyTray
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -116,7 +115,7 @@ fun AutoDetectScreen(
     } else Modifier
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { PennyToastHost(it) } },
         topBar = { ScreenTitle(context.getString(R.string.tracking_automatic_tracking), { if (!busy) onBack() }) }
     ) { padding ->
         LazyColumn(

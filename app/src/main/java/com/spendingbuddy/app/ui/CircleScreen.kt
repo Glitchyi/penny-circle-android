@@ -46,7 +46,6 @@ import com.spendingbuddy.app.ui.system.PennyTray
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -115,7 +114,7 @@ fun CircleScreen(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { PennyToastHost(snackbar) },
         bottomBar = bottomBar
     ) { padding ->
         if (group == null) {

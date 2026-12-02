@@ -3,7 +3,6 @@
 package com.spendingbuddy.app.ui
 
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarHost
 import android.graphics.Bitmap
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedContent
@@ -163,7 +162,7 @@ fun TodayScreen(
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { PennyToastHost(it) } },
         topBar = {
             Row(
                 Modifier.statusBarsPadding().padding(horizontal = 18.dp).padding(top = 12.dp, bottom = 4.dp),
@@ -598,7 +597,7 @@ fun ActivityScreen(state: BuddyState, now: ZonedDateTime, bottomBar: @Composable
     Scaffold(
         containerColor = Color.Transparent,
         topBar = { ScreenTitle(stringResource(R.string.shell_activity)) }, bottomBar = bottomBar,
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { PennyToastHost(it) } },
         floatingActionButton = {
             PennyButton(onClick = onAdd, haptics = state.haptics) {
                 Icon(PennyIcons.Add, null)
@@ -638,7 +637,7 @@ fun ImportScreen(
     val reducedMotion = LocalReducedMotion.current
     Scaffold(
         containerColor = Color.Transparent,
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { PennyToastHost(it) } },
         topBar = { ScreenTitle(stringResource(R.string.import_review_title), ::back) },
         bottomBar = {
             if (step == 1) Surface(shadowElevation = 8.dp) {

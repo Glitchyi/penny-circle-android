@@ -61,7 +61,7 @@ fun PresetsScreen(
     val listState = rememberLazyListState()
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        snackbarHost = { SnackbarHost(snackbars) },
+        snackbarHost = { PennyToastHost(snackbars) },
         topBar = { ScreenTitle(context.getString(R.string.presets_presets), { if (!busy) onBack() }) },
         floatingActionButton = {
             if (state.presets.size < MAX_PRESETS) ExtendedFloatingActionButton(onClick = { if (!busy) editing = "" }, icon = { Icon(Icons.Rounded.Add, null) }, text = { Text(context.getString(R.string.presets_new_preset)) })

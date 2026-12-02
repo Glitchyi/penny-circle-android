@@ -1,5 +1,7 @@
 # Penny Circle
 
+The Calm Rings development branch previews a sample spending day, circle check-in and streak during setup. In-app feedback uses a themed message with Undo where the action supports it.
+
 A private spending notebook for a small circle of friends, built for Android with Kotlin and Jetpack Compose. Log purchases, explicitly record no-spend days, finish the day, and encourage each other without shame. One circle holds up to 12 members.
 
 ## Install

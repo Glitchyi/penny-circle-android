@@ -1,5 +1,11 @@
 # Build evidence — Penny Circle 0.3.1 (versionCode 4)
 
+## Calm Rings PR follow-up, 2 December 2026
+
+Built the debug APK and ran `:core:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug` with JDK 21. Core passed 179 tests with two optional evaluations skipped (online iroh and the external UCI SMS dataset). All 94 Android JVM tests passed. Release lint reported zero errors, 90 warnings and two hints.
+
+On an isolated API 36 emulator at 360 dp, the welcome screen exposed the sample rings, member check-in and streak in its accessibility tree. At 200% font with animator duration set to zero, Get started opened the profile step. At normal font size, a synthetic user finished onboarding using manual entry, saved a ₹1 purchase, and activated Undo on the new feedback surface. Today returned to ₹0 and zero items. Physical devices and spoken TalkBack output were not tested in this run.
+
 ## Daily credit and rotary dial development build — 2 December 2026
 
 Core and Android JVM suites recorded 269 passes, two skips and zero failures. Release lint reported zero errors, 57 warnings and two hints. Debug and ARM64 release assembly succeeded. A local verification APK passed v3 signature verification with the established production certificate and the 16 KB ZIP alignment check. The published release was not updated.

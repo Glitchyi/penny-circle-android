@@ -19,7 +19,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,7 +57,7 @@ fun CircleSettingsScreen(
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTitle(if (group == null) context.getString(R.string.circle_copy_circle) else context.getString(R.string.circle_copy_settings, group.name), onBack) },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { PennyToastHost(snackbar) }
     ) { padding ->
         if (group == null) {
             Text(

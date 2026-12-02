@@ -95,4 +95,9 @@
     <string name="onboarding_source_ready_notices_off">At least one payment source is ready. Purchase notices are off.</string>
     <string name="onboarding_source_missing_notices_allowed">Allow a payment source to enable automatic detection. Purchase notices are allowed.</string>
     <string name="onboarding_source_missing_notices_off">Allow a payment source to enable automatic detection. Purchase notices are off.</string>
+    <string name="welcome_sample_rings">Example daily, weekly and impulse-free rings</string>
+    <string name="welcome_sample_budget">₹380 of ₹500</string>
+    <string name="welcome_sample_member">Maya</string>
+    <string name="welcome_sample_checkin">Finished · 0 impulse purchases</string>
+    <string name="welcome_sample_streak">7-day streak</string>
 </resources>
