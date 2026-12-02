@@ -76,8 +76,9 @@ object DetectionNotifications {
 
     /** Budget facts for the notification, worked out once so both Android versions say the same thing. */
     private class Budget(context: Context, state: BuddyState) {
-        val spent = spentOn(state.expenses, todayIndia())
-        val limit = state.dailyLimitPaise
+        private val date = todayIndia()
+        val spent = spentOn(state.expenses, date)
+        val limit = com.spendingbuddy.app.DailyCredits(state).forDate(date).limit
         val over = spent > limit
         val headline = if (over) context.getString(R.string.notification_budget_over, rupees(spent - limit))
             else context.getString(R.string.notification_budget_left, rupees(limit - spent))

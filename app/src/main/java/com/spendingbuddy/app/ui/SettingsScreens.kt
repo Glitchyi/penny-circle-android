@@ -298,7 +298,7 @@ fun LimitsScreen(
     dailyDraft: String? = null,
     weeklyDraft: String? = null,
     onDraftChange: (String, String) -> Unit = { _, _ -> },
-    onSave: suspend (Long, Long) -> String?
+    onSave: suspend (Long, Long, Boolean, Boolean) -> String?
 ) {
     val context = LocalContext.current
     var daily by rememberSaveable { mutableStateOf(dailyDraft ?: formatLimitInput(state.dailyLimitPaise)) }
@@ -308,6 +308,8 @@ fun LimitsScreen(
     var saveError by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var deduct by rememberSaveable { mutableStateOf(state.deductOverspending) }
+    var rollover by rememberSaveable { mutableStateOf(state.rolloverEnabled) }
     val calculatedWeekly = weeklyLimitFromDailyInput(daily)
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -363,6 +365,8 @@ fun LimitsScreen(
                 enabled = calculatedWeekly != null,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) { Text(context.getString(R.string.settings_use_7_daily)) }
+            SettingSwitch(context.getString(R.string.credit_deduction_setting), deduct, { deduct = it }, enabled = !saving)
+            SettingSwitch(context.getString(R.string.credit_rollover_setting), rollover, { rollover = it }, enabled = !saving)
             ErrorText(saveError)
             Button(
                 onClick = {
@@ -372,7 +376,7 @@ fun LimitsScreen(
                         if (!saving) scope.launch {
                             saving = true
                             saveError = null
-                            try { saveError = onSave(valid.dailyPaise, valid.weeklyPaise) }
+                            try { saveError = onSave(valid.dailyPaise, valid.weeklyPaise, deduct, rollover) }
                             finally { saving = false }
                         }
                     }

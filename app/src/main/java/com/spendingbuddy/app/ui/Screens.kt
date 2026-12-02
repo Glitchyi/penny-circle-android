@@ -100,6 +100,8 @@ fun TodayScreen(
     autoAccessReady: Boolean = true
 ) {
     val date = now.toLocalDate()
+    val credits = remember(state) { DailyCredits(state) }
+    val credit = credits.forDate(date)
     val spent = spentOn(state.expenses, date)
     val weekSpent = spentInWeek(state.expenses, date)
     val status = dayStatus(date, state.checkIns, now)
@@ -229,12 +231,14 @@ fun TodayScreen(
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     TodayHero(
                         spent = spent,
-                        limit = state.dailyLimitPaise,
-                        days = weekDays(state, date),
+                        limit = credit.limit,
+                        days = weekDays(state, date, credits),
                         streak = streakCount,
                         compact = compact,
                         modifier = Modifier.fillMaxWidth().enterRise(0)
                     )
+                    if (credit.rollover > 0) Text(stringResource(R.string.credit_received, rupees(credit.rollover)))
+                    if (credit.deduction > 0) Text(stringResource(R.string.credit_deducted, rupees(credit.deduction)))
                     val cleanValue = pluralStringResource(R.plurals.purchase_impulse_free_days, impulse.freeDays, impulse.freeDays)
                     val largeText = LocalDensity.current.fontScale >= 1.3f
                     val cleanCaption = when {
@@ -263,8 +267,13 @@ fun TodayScreen(
                             haptics = state.haptics
                         )
                     } else {
+                        val offerRollover = state.rolloverEnabled && credit.transferable(spent) > 0
                         SwipeToFinish(
-                            onSwiped = { onFinishNow(date.toString()) },
+                            reviewOnSwipe = offerRollover,
+                            onSwiped = {
+                                if (offerRollover) onFinish(date.toString())
+                                else onFinishNow(date.toString())
+                            },
                             onTap = { onFinish(date.toString()) },
                             haptics = state.haptics,
                             modifier = Modifier.padding(top = 14.dp).enterRise(1)
@@ -483,20 +492,28 @@ private fun DetailsStep(state: BuddyState, category: String, onCategory: (String
 private fun LazyRowChips(values: List<String>, selected: String, onSelected: (String) -> Unit, enabled: Boolean = true) { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { values.forEach { Pill(it, it == selected, onClick = if (enabled) ({ onSelected(it) }) else null) } } }
 
 @Composable
-fun FinishSheet(state: BuddyState, date: String, onConfirm: suspend () -> String?, onAdd: () -> Unit, onDismiss: () -> Unit) {
+fun FinishSheet(state: BuddyState, date: String, onConfirm: suspend (Long) -> String?, onAdd: () -> Unit, onDismiss: () -> Unit) {
     var error by rememberSaveable(date) { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val localDate = runCatching { LocalDate.parse(date) }.getOrDefault(todayIndia()); val purchases = state.expenses.filter { it.date == date }; val total = netSpending(purchases); val impulses = purchases.count { it.reason == IMPULSE }
+    val credit = remember(state, localDate) { DailyCredits(state).forDate(localDate) }
+    val transferable = credit.transferable(total)
+    val offer = state.rolloverEnabled && transferable > 0 && localDate.plusDays(1) >= todayIndia()
+    var rollOver by rememberSaveable(date, transferable) { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() },
         sheetState = rememberModalBottomSheetState(confirmValueChange = { !busy || it != SheetValue.Hidden })) { DialogSystemBars(); Column(Modifier.fillMaxWidth().padding(24.dp).navigationBarsPadding().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.purchase_finish_title, localDate.format(dateFormatter)), style = MaterialTheme.typography.headlineSmall)
         Text(pluralStringResource(R.plurals.purchase_finish_summary, purchases.size, purchases.size, rupees(total), pluralStringResource(R.plurals.purchase_impulse_count, impulses, impulses)), style = MaterialTheme.typography.bodyLarge)
-        Text(if (purchases.isEmpty()) stringResource(R.string.purchase_no_spend_question) else if (total <= state.dailyLimitPaise) stringResource(R.string.purchase_under_limit, rupees(state.dailyLimitPaise - total)) else stringResource(R.string.purchase_over_limit, rupees(total - state.dailyLimitPaise)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 14.dp))
+        Text(if (purchases.isEmpty()) stringResource(R.string.purchase_no_spend_question) else if (total <= credit.limit) stringResource(R.string.purchase_under_limit, rupees(credit.limit - total)) else stringResource(R.string.purchase_over_limit, rupees(total - credit.limit)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 14.dp))
+        if (offer) SettingSwitch(
+            stringResource(R.string.credit_finish_rollover, rupees(transferable), localDate.plusDays(1).format(dateFormatter)),
+            rollOver, { rollOver = it }, enabled = !busy
+        )
         ErrorText(error)
         AccentButton(enabled = !busy, onClick = { scope.launch {
             busy = true
-            try { error = onConfirm(); if (error == null) onDismiss() } finally { busy = false }
+            try { error = onConfirm(if (offer && rollOver) transferable else 0L); if (error == null) onDismiss() } finally { busy = false }
         } }, modifier = Modifier.fillMaxWidth(), haptics = state.haptics) { Text(stringResource(if (purchases.isEmpty()) R.string.purchase_no_spend_action else if (localDate == todayIndia()) R.string.purchase_finish_today else R.string.purchase_finish_day)) }
         Spacer(Modifier.height(10.dp))
         SecondaryButton(onClick = { if (!busy) onAdd() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.purchase_add_missed)) }

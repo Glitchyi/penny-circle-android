@@ -72,16 +72,16 @@ import java.time.format.TextStyle as DayNameStyle
 import java.util.Locale
 
 /** One day of the current Monday-Sunday week, as shown in the ring row. */
-internal class WeekDay(val name: String, val spent: Long, val finished: Boolean, val future: Boolean, val today: Boolean)
+internal class WeekDay(val name: String, val limit: Long, val spent: Long, val finished: Boolean, val future: Boolean, val today: Boolean)
 
-internal fun weekDays(state: BuddyState, today: LocalDate): List<WeekDay> {
+internal fun weekDays(state: BuddyState, today: LocalDate, credits: com.spendingbuddy.app.DailyCredits): List<WeekDay> {
     val start = weekStart(today)
     val totals = dayTotals(state.expenses, today)
     return (0..6).map { i ->
         val day = start.plusDays(i.toLong())
         WeekDay(
             name = day.dayOfWeek.getDisplayName(DayNameStyle.FULL, Locale.ENGLISH),
-            spent = totals[i],
+            spent = totals[i], limit = credits.forDate(day).limit,
             finished = state.checkIns.any { it.date == day.toString() },
             future = day.isAfter(today),
             today = day == today
@@ -185,7 +185,7 @@ internal fun TodayHero(spent: Long, limit: Long, days: List<WeekDay>, streak: In
             }
         }
         Spacer(Modifier.height(10.dp))
-        WeekRings(days, limit)
+        WeekRings(days)
     }
 }
 
@@ -213,7 +213,7 @@ private fun LimitBar(progress: Float, over: Boolean, height: Dp = 12.dp) {
 
 /** Seven small rings, Monday to Sunday. Each fills with that day's share of the daily limit; today's is larger. */
 @Composable
-private fun WeekRings(days: List<WeekDay>, limit: Long) {
+private fun WeekRings(days: List<WeekDay>) {
     val context = LocalContext.current
     val t = LocalPennyTokens.current
     val reduced = LocalReducedMotion.current
@@ -221,6 +221,7 @@ private fun WeekRings(days: List<WeekDay>, limit: Long) {
     LaunchedEffect(Unit) { shown = true }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
         days.forEach { day ->
+            val limit = day.limit
             val over = day.spent > limit
             val target = if (day.future) 0f else budgetIntensity(day.spent, limit)
             val level = animateFloatAsState(if (shown || reduced) target else 0f, if (reduced) snap() else PennyMotion.spatialSlow(), label = "ring")

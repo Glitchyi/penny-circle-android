@@ -154,6 +154,11 @@ object StateCodec {
         if (restored.paymentUpdateMinutes !in PAYMENT_UPDATE_MINUTES || restored.finishCountdownLeadMinutes !in FINISH_COUNTDOWN_LEAD_MINUTES)
             return BackupRestoreIssue.UnsupportedTimers
         if (restored.dailyLimitPaise < 0 || restored.weeklyLimitPaise < 0) return BackupRestoreIssue.InvalidLimits
+        if (restored.dailyPolicies.values.any { it.base !in 0..com.spendingbuddy.app.p2p.MAX_PAISE } ||
+            restored.approvedRollovers.values.any { it !in 0..com.spendingbuddy.app.p2p.MAX_PAISE } ||
+            (restored.dailyPolicies.keys + restored.approvedRollovers.keys).any {
+                runCatching { java.time.LocalDate.parse(it).toString() }.getOrNull() != it
+            }) return BackupRestoreIssue.InvalidLimits
         if (restored.expenses.any { it.amountPaise <= 0 }) return BackupRestoreIssue.InvalidPurchases
         if (restored.members.size > MAX_MEMBERS + MAX_TOMBSTONES) return BackupRestoreIssue.TooManyMembers
         if (hasUserData(current) && !hasUserData(restored)) return BackupRestoreIssue.EmptyBackup

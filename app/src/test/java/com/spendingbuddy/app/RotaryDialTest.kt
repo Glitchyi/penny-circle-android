@@ -8,14 +8,14 @@ import org.junit.Test
 class RotaryDialTest {
     @Test
     fun rotaryTargetsIncreaseByThirtyDegreesWithoutWrapDiscontinuity() {
-        val targets = (1..9).map(::rotaryTargetRotation)
+        val targets = ((1..9).toList() + 0).map(::rotaryTargetRotation)
         val step = (PI / 6.0).toFloat()
 
         targets.zipWithNext().forEach { (previous, next) ->
             assertEquals(step, next - previous, 0.001f)
         }
         assertEquals(step, targets.first(), 0.001f)
-        assertEquals(9f * step, targets.last(), 0.001f)
+        assertEquals(10f * step, targets.last(), 0.001f)
         assertTrue(targets.all { it > 0f && it < (2.0 * PI).toFloat() })
     }
 

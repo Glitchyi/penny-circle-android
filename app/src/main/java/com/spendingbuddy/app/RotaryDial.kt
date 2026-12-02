@@ -25,6 +25,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -71,7 +75,7 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.sin
 
-private const val ROTARY_HOLE_COUNT = 9
+private val rotaryDigits = (1..9).toList() + 0
 internal const val ROTARY_MAX_INTEGER_DIGITS = 8
 internal const val ROTARY_MAX_FRACTION_DIGITS = 2
 private const val ROTARY_START_ANGLE = 0.3141593f // 18 degrees: digit 1 starts just before the stop.
@@ -103,7 +107,7 @@ internal fun rotarySignedAngularDelta(from: Float, to: Float): Float {
 }
 
 internal fun rotaryHoleAngle(digit: Int): Float =
-    ROTARY_START_ANGLE + (digit.coerceIn(1, ROTARY_HOLE_COUNT) - 1) * ROTARY_HOLE_STEP
+    ROTARY_START_ANGLE + rotaryDigits.indexOf(digit) * ROTARY_HOLE_STEP
 
 internal fun rotaryTargetRotation(digit: Int): Float =
     rotaryClockwiseDistance(rotaryHoleAngle(digit), ROTARY_STOP_ANGLE)
@@ -141,7 +145,7 @@ private fun rotaryHitDigit(point: Offset, center: Offset, radius: Float): Int? {
     val holeRadius = radius * 0.17f
     var nearest: Int? = null
     var nearestDistance = Float.MAX_VALUE
-    for (digit in 1..ROTARY_HOLE_COUNT) {
+    for (digit in rotaryDigits) {
         val hole = rotaryPoint(center, holeOrbit, rotaryHoleAngle(digit))
         val distance = hypot(point.x - hole.x, point.y - hole.y)
         if (distance <= holeRadius * 1.28f && distance < nearestDistance) {
@@ -151,9 +155,6 @@ private fun rotaryHitDigit(point: Offset, center: Offset, radius: Float): Int? {
     }
     return nearest
 }
-
-private fun shouldTapCenter(point: Offset, center: Offset, radius: Float): Boolean =
-    hypot(point.x - center.x, point.y - center.y) <= radius * 0.235f
 
 private fun performRotaryTick(view: View, enabled: Boolean) {
     // No FLAG_IGNORE_GLOBAL_SETTING: Android's global haptic preference remains authoritative.
@@ -232,6 +233,7 @@ fun RotaryAmountInput(
 
     fun commitValue(next: String) {
         if (next == latestValue.value) return
+        performRotaryTick(view, latestHaptics.value)
         undoValue = latestValue.value
         latestOnValueChange.value(next)
     }
@@ -244,6 +246,7 @@ fun RotaryAmountInput(
         if (previous != null) {
             val current = latestValue.value
             if (previous != current) {
+                performRotaryTick(view, latestHaptics.value)
                 undoValue = null
                 latestOnValueChange.value(previous)
             }
@@ -315,50 +318,26 @@ fun RotaryAmountInput(
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val center = Offset(size.width / 2f, size.height / 2f)
                             val radius = minOf(size.width, size.height) / 2f
-                            val selectedDigit = rotaryHitDigit(down.position, center, radius)
-                            val centerCandidate = selectedDigit == null && shouldTapCenter(down.position, center, radius)
-                            if (!centerCandidate && selectedDigit == null) return@awaitEachGesture
-
+                            val selectedDigit = rotaryHitDigit(down.position, center, radius) ?: return@awaitEachGesture
                             down.consume()
                             var lastAngle = atan2(down.position.y - center.y, down.position.x - center.x)
                             var rotation = 0f
-                            var stillValid = true
-                            var committed = false
-                            val target: Float = selectedDigit?.let(::rotaryTargetRotation) ?: 0f
+                            val target = rotaryTargetRotation(selectedDigit)
                             var lastTick = 0
 
-                            while (stillValid && !committed) {
+                            while (true) {
                                 val event = awaitPointerEvent()
                                 val change: PointerInputChange =
                                     event.changes.firstOrNull { it.id == down.id } ?: break
                                 if (change.changedToUp()) {
-                                    if (centerCandidate) {
-                                        val distanceFromCenter = hypot(
-                                            change.position.x - center.x,
-                                            change.position.y - center.y
-                                        )
-                                        if (distanceFromCenter <= radius * 0.29f) {
-                                            commitAction.value(appendRotaryDigit(latestValue.value, 0))
-                                        }
-                                    } else if (selectedDigit != null && rotation >= target - 0.035f) {
+                                    if (rotation >= target - 0.035f) {
                                         // This is the sole commit point for a gesture.
                                         commitAction.value(appendRotaryDigit(latestValue.value, selectedDigit))
-                                        committed = true
                                     }
                                     change.consume()
                                     break
                                 }
                                 if (!change.pressed) break
-
-                                if (centerCandidate) {
-                                    val movedAway = hypot(
-                                        change.position.x - center.x,
-                                        change.position.y - center.y
-                                    ) > radius * 0.29f
-                                    if (movedAway) stillValid = false
-                                    change.consume()
-                                    continue
-                                }
 
                                 val currentAngle = atan2(
                                     change.position.y - center.y,
@@ -379,10 +358,7 @@ fun RotaryAmountInput(
                                 change.consume()
                             }
 
-                            if (centerCandidate) {
-                                interactiveRotation = 0f
-                            }
-                            if (selectedDigit != null && rotation > 0.001f) {
+                            if (rotation > 0.001f) {
                                 interactionLocked = true
                                 interactiveRotation = 0f
                                 val returnFrom = rotation
@@ -394,7 +370,7 @@ fun RotaryAmountInput(
                         }
                     }
             ) {
-                                val center = Offset(size.width / 2f, size.height / 2f)
+                val center = Offset(size.width / 2f, size.height / 2f)
                 val radius = minOf(size.width, size.height) / 2f
                 val wheelRadius = radius * 0.89f
                 val holeOrbit = radius * 0.655f
@@ -415,7 +391,7 @@ fun RotaryAmountInput(
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = radius * 0.008f)
                 )
 
-                for (digit in 1..ROTARY_HOLE_COUNT) {
+                for (digit in rotaryDigits) {
                     val angle = rotaryHoleAngle(digit) + wheelRotation
                     val hole = rotaryPoint(center, holeOrbit, angle)
                     drawCircle(holeColor, holeRadius, hole)
@@ -443,20 +419,18 @@ fun RotaryAmountInput(
                         textSize = radius * 0.105f
                     }
                     val numberOffset = -(numberPaint.ascent() + numberPaint.descent()) / 2f
-                    for (digit in 1..ROTARY_HOLE_COUNT) {
+                    for (digit in rotaryDigits) {
                         val angle = rotaryHoleAngle(digit) + wheelRotation
                         val hole = rotaryPoint(center, holeOrbit, angle)
                         canvas.nativeCanvas.drawText(digit.toString(), hole.x, hole.y + numberOffset, numberPaint)
                     }
-                    val zeroPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = wheelColor.toArgb()
-                        textAlign = Paint.Align.CENTER
-                        typeface = numeralTypeface
-                        textSize = radius * 0.14f
-                    }
-                    val zeroOffset = -(zeroPaint.ascent() + zeroPaint.descent()) / 2f
-                    canvas.nativeCanvas.drawText("0", center.x, center.y + zeroOffset, zeroPaint)
                 }
+            }
+            IconButton(
+                onClick = { commitValue(removeRotaryLastCharacter(value)) },
+                enabled = value.isNotEmpty() && !interactionLocked
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.Backspace, context.getString(R.string.rotary_delete_character))
             }
         }
 

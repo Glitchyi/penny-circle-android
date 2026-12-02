@@ -143,7 +143,7 @@ internal fun StatTile(
  * review sheet instead, so nothing depends on being able to swipe. The handle springs back if let go early.
  */
 @Composable
-internal fun SwipeToFinish(onSwiped: () -> Unit, onTap: () -> Unit, haptics: Boolean, modifier: Modifier = Modifier) {
+internal fun SwipeToFinish(onSwiped: () -> Unit, onTap: () -> Unit, haptics: Boolean, reviewOnSwipe: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val t = LocalPennyTokens.current
     val reduced = LocalReducedMotion.current
@@ -154,6 +154,7 @@ internal fun SwipeToFinish(onSwiped: () -> Unit, onTap: () -> Unit, haptics: Boo
     val directionSign = if (direction == LayoutDirection.Ltr) 1f else -1f
     val motionMode = reduced to directionSign
     val latestMotionMode = rememberUpdatedState(motionMode)
+    val latestOnSwiped = rememberUpdatedState(onSwiped)
     var offset by remember { mutableFloatStateOf(0f) }
     var settleJob by remember { mutableStateOf<Job?>(null) }
     var completionTriggered by remember { mutableStateOf(false) }
@@ -186,6 +187,12 @@ internal fun SwipeToFinish(onSwiped: () -> Unit, onTap: () -> Unit, haptics: Boo
     fun completeSwipe() {
         if (latestMotionMode.value != motionMode) { settleBack(); return }
         if (travel > 0f && offset >= travel * 0.72f && !completionTriggered) {
+            if (reviewOnSwipe) {
+                settleBack()
+                if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                latestOnSwiped.value()
+                return
+            }
             completionTriggered = true
             settleJob?.cancel()
             settleJob = scope.launch {
@@ -196,7 +203,7 @@ internal fun SwipeToFinish(onSwiped: () -> Unit, onTap: () -> Unit, haptics: Boo
             }
             // A distinct confirmation pulse occurs only after an uncancelled release clears the threshold.
             if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-            onSwiped()
+            latestOnSwiped.value()
         } else settleBack()
     }
     Box(
@@ -207,9 +214,9 @@ internal fun SwipeToFinish(onSwiped: () -> Unit, onTap: () -> Unit, haptics: Boo
             .onSizeChanged { travel = (it.width - reserved).coerceAtLeast(0f) }
             .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = context.getString(R.string.today_parts_review_and_finish_today), onClick = onTap)
             .semantics {
-                contentDescription = context.getString(if (direction == LayoutDirection.Ltr) R.string.today_parts_swipe_right_description else R.string.today_parts_swipe_left_description)
+                contentDescription = context.getString(if (reviewOnSwipe) R.string.credit_review_swipe else if (direction == LayoutDirection.Ltr) R.string.today_parts_swipe_right_description else R.string.today_parts_swipe_left_description)
             }
-            .pointerInput(haptics, reduced, directionSign) {
+            .pointerInput(haptics, reduced, directionSign, reviewOnSwipe) {
                 detectHorizontalDragGestures(
                     onDragStart = {
                         settleJob?.cancel()
@@ -226,28 +233,28 @@ internal fun SwipeToFinish(onSwiped: () -> Unit, onTap: () -> Unit, haptics: Boo
                     onDragEnd = { completeSwipe() },
                     onDragCancel = { if (!completionTriggered) settleBack() },
                     onHorizontalDrag = { _, delta ->
-                    val logicalDelta = delta * directionSign
-                    val resistedDelta = if (logicalDelta > 0f && travel > 0f && offset >= travel * 0.82f) logicalDelta * 0.62f else logicalDelta
-                    offset = (offset + resistedDelta).coerceIn(0f, travel)
-                    val progress = if (travel > 0f) offset / travel else 0f
-                    val step = when {
-                        progress >= 0.90f -> 4
-                        progress >= 0.72f -> 3
-                        progress >= 0.46f -> 2
-                        progress >= 0.22f -> 1
-                        else -> 0
-                    }
-                    // Fire at most once per newly reached detent in this drag, even if the finger wavers backward.
-                    if (step > highestHapticStep) {
-                        highestHapticStep = step
-                        if (haptics) view.performHapticFeedback(
-                            when (step) {
-                                4 -> HapticFeedbackConstants.LONG_PRESS
-                                3 -> HapticFeedbackConstants.KEYBOARD_TAP
-                                else -> HapticFeedbackConstants.CLOCK_TICK
-                            }
-                        )
-                    }
+                        val logicalDelta = delta * directionSign
+                        val resistedDelta = if (logicalDelta > 0f && travel > 0f && offset >= travel * 0.82f) logicalDelta * 0.62f else logicalDelta
+                        offset = (offset + resistedDelta).coerceIn(0f, travel)
+                        val progress = if (travel > 0f) offset / travel else 0f
+                        val step = when {
+                            progress >= 0.90f -> 4
+                            progress >= 0.72f -> 3
+                            progress >= 0.46f -> 2
+                            progress >= 0.22f -> 1
+                            else -> 0
+                        }
+                        // Fire at most once per newly reached detent in this drag, even if the finger wavers backward.
+                        if (step > highestHapticStep) {
+                            highestHapticStep = step
+                            if (haptics) view.performHapticFeedback(
+                                when (step) {
+                                    4 -> HapticFeedbackConstants.LONG_PRESS
+                                    3 -> HapticFeedbackConstants.KEYBOARD_TAP
+                                    else -> HapticFeedbackConstants.CLOCK_TICK
+                                }
+                            )
+                        }
                     }
                 )
             },

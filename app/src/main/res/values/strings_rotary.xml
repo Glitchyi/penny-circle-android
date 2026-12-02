@@ -2,7 +2,7 @@
 <resources>
     <string name="rotary_undo">Undo</string>
     <string name="rotary_clear">Clear</string>
-    <string name="rotary_instructions">Touch a number hole, turn clockwise to the stop, then release</string>
+    <string name="rotary_instructions">Touch a number hole, turn clockwise to the stop, then release. Zero follows 9. Tap the center to delete one character.</string>
     <string name="rotary_description">Rotary dial for entering the amount. Optional touch gesture: place a finger in a numbered hole and turn clockwise to the stop.</string>
     <string name="rotary_amount">Current amount %1$s rupees</string>
     <string name="rotary_use_keypad">Use keypad instead</string>

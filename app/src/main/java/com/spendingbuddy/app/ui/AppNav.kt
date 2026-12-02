@@ -452,7 +452,7 @@ fun SpendingBuddyApp() {
             FinishSheet(
                 state,
                 date,
-                onConfirm = { context.finishDayMessage(localOperationError(context.getString(R.string.shell_finish_day_error)) { repo.completeDay(date) }) },
+                onConfirm = { approvedPaise -> context.finishDayMessage(localOperationError(context.getString(R.string.shell_finish_day_error)) { repo.completeDay(date, approvedPaise) }) },
                 onAdd = { finishDate = null; addOpen = true },
                 onDismiss = { finishDate = null }
             )
@@ -743,8 +743,8 @@ fun SpendingBuddyApp() {
                     dailyDraft = dailyLimitDraft,
                     weeklyDraft = weeklyLimitDraft,
                     onDraftChange = { daily, weekly -> dailyLimitDraft = daily; weeklyLimitDraft = weekly },
-                    onSave = { daily, weekly ->
-                        val problem = localOperationError(context.getString(R.string.shell_save_limits_error)) { repo.setBudgets(daily, weekly); null }
+                    onSave = { daily, weekly, deduct, rollover ->
+                        val problem = localOperationError(context.getString(R.string.shell_save_limits_error)) { repo.setBudgets(daily, weekly, deduct, rollover); null }
                         if (problem == null) {
                             dailyLimitDraft = null
                             weeklyLimitDraft = null

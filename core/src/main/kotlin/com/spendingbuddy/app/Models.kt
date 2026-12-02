@@ -323,7 +323,11 @@ data class BuddyState(
     val lastNudgeFrom: Map<String, String> = emptyMap(),
     /** Broadcast sequencing: our last used sequence number, and the highest seen from each member. */
     val outSeq: Long = 0,
-    val lastSeqSeen: Map<String, Long> = emptyMap()
+    val lastSeqSeen: Map<String, Long> = emptyMap(),
+    val rolloverEnabled: Boolean = false,
+    val deductOverspending: Boolean = false,
+    val dailyPolicies: Map<String, DailyPolicy> = emptyMap(),
+    val approvedRollovers: Map<String, Long> = emptyMap()
 )
 
 fun netSpending(expenses: List<Expense>): Long = expenses.sumOf { if (it.kind == "refund") -it.amountPaise else if (it.kind == "transfer") 0L else it.amountPaise }

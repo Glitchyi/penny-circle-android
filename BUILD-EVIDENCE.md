@@ -1,5 +1,13 @@
 # Build evidence — Penny Circle 0.3.1 (versionCode 4)
 
+## Daily credit and rotary dial development build — 2 December 2026
+
+Core and Android JVM suites recorded 269 passes, two skips and zero failures. Release lint reported zero errors, 57 warnings and two hints. Debug and ARM64 release assembly succeeded. A local verification APK passed v3 signature verification with the established production certificate and the 16 KB ZIP alignment check. The published release was not updated.
+
+Six new daily-credit tests cover expiry, capped transfers, spend and refund handling, reopened check-ins and Undo, next-day deductions, changed limits, backup and the Monday–Wednesday example. The rotary angle regression now checks all ten positions, including the 300-degree turn for zero.
+
+On Android 16, both credit switches persisted after saving on a 360 dp dark layout at 1.3 font scale. The complete finish interaction was verified in a taller viewport with reduced motion: tap to review, dismiss, swipe to reopen, opt in, mark no-spend, and read back one check-in with 30,000 paise approved. A dial gesture entered 1 followed by 0, and the accessible center delete button returned the amount to 1. Physical vibration strength, TalkBack speech and the complete small-screen swipe sequence remain unverified.
+
 ## Signed 0.3.1 all-batch design fixes — 14 November 2026
 
 All eight batches were authorized where possible, with logo and scale choices open and a single consolidated validation stage after implementation. The owner subsequently requested release. Signed 0.3.1/code 4 uses the same production certificate; original v0.3.0 assets below remain unchanged. Application source commit: a528e1e0b7fd0b96bb3ebac5c05c044add2542a5.

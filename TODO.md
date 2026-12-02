@@ -1,5 +1,9 @@
 # Penny Circle — scope and remaining work
 
+- [x] Implement opt-in next-day overspending deductions and one-day rollover with explicit finish-day approval.
+- [x] Put 0 after 9 on the dial and add an accessible center delete button with optional touch feedback.
+- [ ] Verify the finish-day prompt, TalkBack announcements and the feel of dial haptics on both physical phones.
+
 Dated results belong in [BUILD-EVIDENCE.md](BUILD-EVIDENCE.md). [HANDOFF-AUTODETECT.md](HANDOFF-AUTODETECT.md) records continuity; historical counts do not describe the current tree.
 
 ## Design fixes in 0.3.1 — all eight batches

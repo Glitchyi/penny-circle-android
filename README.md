@@ -10,6 +10,16 @@ Install the APK using Android's normal installation flow. Existing development/d
 
 The app name is Penny Circle; its package remains `com.spendingbuddy.app`.
 
+## Rotary dial in the development build
+
+The optional rotary dial has ten holes, with 0 after 9. Turn a digit to the stop and release to enter it. Tap the center backspace button to delete one character. The Haptics setting controls dial detents and feedback for amount changes, subject to Android’s touch-feedback preference.
+
+## Daily credit in the development build
+
+In Settings → Spending limits, each person can independently enable a finish-day rollover prompt and automatic deduction of overspending. Both start off. The swipe and tap finish flows offer an unchecked rollover choice with the amount and destination date. The next day spends rolled credit first. Any unused portion expires that night, and only the unused part of that day’s own allowance can move forward. A late finish uses the original spending date.
+
+With a ₹300 daily limit, rolling over a no-spend Monday gives Tuesday ₹600. Spend ₹450 and you can transfer Tuesday’s remaining ₹150 to Wednesday. Spend ₹650 and automatic deduction gives Wednesday ₹250. Deductions start with spending on the day the option is enabled, work without finishing the day, and stop at a ₹0 allowance. Weekly limits and the base limits shared with circle members stay independent. Preferences and rollover approvals are private to the owner and included in personal backups.
+
 ## Design fixes in 0.3.1
 
 The owner authorized all eight audit batches where possible. These changes are included in signed 0.3.1/code 4, using the existing production certificate. The prior 0.3.0 assets remain unchanged. Logo, radius, shadow and figure-scale choices remain open; F-Droid is deferred.

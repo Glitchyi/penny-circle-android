@@ -60,4 +60,10 @@
     <string name="settings_timer_default">%1$d min · default</string>
     <string name="settings_timer_selected">✓ %1$s</string>
     <string name="settings_legacy_onboarding_step">Step %1$d of 4</string>
+    <string name="credit_deduction_setting">Deduct overspending from the next day’s limit</string>
+    <string name="credit_rollover_setting">Ask to roll over unused credit when I finish a day</string>
+    <string name="credit_finish_rollover">Roll over %1$s for %2$s only?</string>
+    <string name="credit_received">Includes %1$s rolled over from yesterday</string>
+    <string name="credit_deducted">%1$s deducted for yesterday’s overspending</string>
+    <string name="credit_review_swipe">Finish today. Swipe or activate to review rollover.</string>
 </resources>

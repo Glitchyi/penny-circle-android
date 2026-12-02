@@ -47,6 +47,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -438,7 +439,7 @@ private fun MemberCard(
     val checkedIn = if (isSelf) state.checkIns.any { it.date == todayText } else snapshot?.checkIns?.any { it.date == todayText } == true
     val streakCount = if (isSelf) streak(state.checkIns) else snapshot?.streak ?: 0
     val spent = if (isSelf) spentOn(state.expenses, today) else snapshot?.dailySpentPaise ?: 0L
-    val limit = if (isSelf) state.dailyLimitPaise else snapshot?.dailyLimitPaise ?: 0L
+    val limit = if (isSelf) remember(state, today) { com.spendingbuddy.app.DailyCredits(state).forDate(today).limit } else snapshot?.dailyLimitPaise ?: 0L
     val visibility = if (isSelf) state.visibility else snapshot?.visibility ?: Visibility.TOTALS_STATUS
 
     val statusText = when {

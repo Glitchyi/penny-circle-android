@@ -119,6 +119,14 @@ class BuddyRepository private constructor(context: Context) {
         synchronized(lock) {
             val before = state0.value
             var next = transform(before)
+            if (!allowRecoveryWrite && (next.dailyLimitPaise != before.dailyLimitPaise ||
+                    next.deductOverspending != before.deductOverspending)) {
+                val day = todayIndia()
+                val history = before.dailyPolicies.ifEmpty {
+                    mapOf(day.minusDays(1).toString() to DailyPolicy(before.dailyLimitPaise, false))
+                }
+                next = next.copy(dailyPolicies = history + (day.toString() to DailyPolicy(next.dailyLimitPaise, next.deductOverspending)))
+            }
             sharedChanged = sharedFields(before) != sharedFields(next)
             if (sharedChanged) next = next.copy(revision = maxOf(before.revision, next.revision) + 1)
             if (next == before && !allowRecoveryWrite) return@synchronized
@@ -126,7 +134,7 @@ class BuddyRepository private constructor(context: Context) {
             finishCountdownRefreshNeeded = before.reminders != next.reminders ||
                 before.finishCountdown != next.finishCountdown || before.checkIns != next.checkIns ||
                 before.onboardingDone != next.onboardingDone || before.finishCountdownLeadMinutes != next.finishCountdownLeadMinutes || before.theme != next.theme
-            detectedBudgetRefreshNeeded = before.expenses != next.expenses || before.dailyLimitPaise != next.dailyLimitPaise || before.theme != next.theme
+            detectedBudgetRefreshNeeded = before.checkIns != next.checkIns || before.dailyPolicies != next.dailyPolicies || before.expenses != next.expenses || before.dailyLimitPaise != next.dailyLimitPaise || before.theme != next.theme
             if (allowRecoveryWrite) ensureRecoveryCopy()
             beforeWrite()
             val out = file.startWrite()
@@ -150,9 +158,9 @@ class BuddyRepository private constructor(context: Context) {
         mutate { it.copy(name = name.trim().take(40), dailyLimitPaise = dailyPaise, weeklyLimitPaise = weeklyPaise, onboardingDone = true) }
     }
     fun updateName(name: String) = mutate { it.copy(name = name.trim().take(40)) }
-    fun setBudgets(dailyPaise: Long, weeklyPaise: Long) {
+    fun setBudgets(dailyPaise: Long, weeklyPaise: Long, deduct: Boolean, rollover: Boolean) {
         require(dailyPaise >= 0 && weeklyPaise >= 0)
-        mutate { it.copy(dailyLimitPaise = dailyPaise, weeklyLimitPaise = weeklyPaise) }
+        mutate { it.copy(dailyLimitPaise = dailyPaise, weeklyLimitPaise = weeklyPaise, deductOverspending = deduct, rolloverEnabled = rollover) }
     }
     fun setHaptics(enabled: Boolean) = mutate { it.copy(haptics = enabled) }
     fun setReminders(enabled: Boolean) {
@@ -306,17 +314,27 @@ class BuddyRepository private constructor(context: Context) {
 
     // ---- Daily check-in ----
     /** Returns an error message or null on success. */
-    fun completeDay(date: String): String? {
+    fun completeDay(date: String, approvedPaise: Long = 0): String? {
         val d = try { LocalDate.parse(date) } catch (_: Exception) { return "Choose a valid date" }
         if (d > todayIndia()) return "You can't finish a day that hasn't happened yet"
-        if (state0.value.checkIns.any { it.date == date }) return "This day is already finished"
-        val now = java.time.ZonedDateTime.now(INDIA_ZONE)
-        val withinDeadline = eligibleCheckIn(d, now)
-        val record = CheckIn(date, now.toInstant().toEpochMilli(), d < now.toLocalDate() && withinDeadline, withinDeadline,
-            state0.value.expenses.none { it.date == date && it.kind == "expense" })
-        mutate { it.copy(checkIns = it.checkIns.filterNot { c -> c.date == date } + record,
-            heldCheckIns = it.heldCheckIns.filterValues { c -> c.date != date }) }
-        return null
+        var error: String? = null
+        mutate { state ->
+            if (state.checkIns.any { it.date == date }) {
+                error = "This day is already finished"
+                return@mutate state
+            }
+            val now = java.time.ZonedDateTime.now(INDIA_ZONE)
+            val withinDeadline = eligibleCheckIn(d, now)
+            val record = CheckIn(date, now.toInstant().toEpochMilli(), d < now.toLocalDate() && withinDeadline,
+                withinDeadline, state.expenses.none { it.date == date && it.kind == "expense" })
+            val grants = state.approvedRollovers - date
+            val amount = if (approvedPaise > 0 && state.rolloverEnabled && d.plusDays(1) >= now.toLocalDate())
+                DailyCredits(state).forDate(d).transferable(spentOn(state.expenses, d)).coerceAtMost(approvedPaise) else 0L
+            state.copy(checkIns = state.checkIns + record,
+                approvedRollovers = if (amount > 0) grants + (date to amount) else grants,
+                heldCheckIns = state.heldCheckIns.filterValues { it.date != date })
+        }
+        return error
     }
 
     // ---- Screenshot import (multi-image draft) ----
@@ -428,6 +446,8 @@ class BuddyRepository private constructor(context: Context) {
             StateCodec.validateRestore(s, restored)?.let { throw BackupRestoreRejected(it) }
             s.copy(name = restored.name.ifBlank { s.name }, expenses = restored.expenses, checkIns = restored.checkIns,
             dailyLimitPaise = restored.dailyLimitPaise, weeklyLimitPaise = restored.weeklyLimitPaise,
+            dailyPolicies = restored.dailyPolicies, approvedRollovers = restored.approvedRollovers,
+            deductOverspending = restored.deductOverspending, rolloverEnabled = restored.rolloverEnabled,
             categories = restored.categories, reasons = restored.reasons, presets = restored.presets.take(MAX_PRESETS),
             merchantRules = restored.merchantRules.take(MAX_MERCHANT_RULES), heldCheckIns = emptyMap(), onboardingDone = true) }
         } catch (cancelled: CancellationException) { throw cancelled }
