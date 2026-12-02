@@ -2,6 +2,9 @@
 
 package com.spendingbuddy.app.ui
 
+import com.spendingbuddy.app.ui.system.PennyButtonSize
+import com.spendingbuddy.app.ui.system.PennyButtonVariant
+import com.spendingbuddy.app.ui.system.PennyButton
 import com.spendingbuddy.app.R
 
 import androidx.compose.foundation.background
@@ -39,7 +42,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.spendingbuddy.app.ui.system.PennyTray
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -164,10 +167,10 @@ private fun NoCircleContent(
                 TextButton(onClick = onJoin, modifier = Modifier.heightIn(min = 48.dp)) { Text(context.getString(R.string.circle_copy_see_request)) }
             }
         }
-        AccentButton(onClick = onCreate, modifier = Modifier.fillMaxWidth().enterRise(1)) {
+        PennyButton(onClick = onCreate, modifier = Modifier.fillMaxWidth().enterRise(1), size = PennyButtonSize.Large) {
             Text(context.getString(R.string.circle_copy_create_a_circle))
         }
-        SecondaryButton(onClick = onJoin, modifier = Modifier.fillMaxWidth().enterRise(2)) {
+        PennyButton(variant = PennyButtonVariant.Secondary, onClick = onJoin, modifier = Modifier.fillMaxWidth().enterRise(2), size = PennyButtonSize.Large) {
             Text(context.getString(R.string.circle_copy_join_with_a_code))
         }
         Text(
@@ -603,7 +606,7 @@ private fun SuggestLimitsSheet(
     var dailyError by rememberSaveable(id) { mutableStateOf<String?>(null) }
     var weeklyError by rememberSaveable(id) { mutableStateOf<String?>(null) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+    PennyTray(onDismiss = onDismiss) {
         DialogSystemBars()
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().imePadding()

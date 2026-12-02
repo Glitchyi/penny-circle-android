@@ -2,6 +2,7 @@
 
 package com.spendingbuddy.app.ui
 
+import com.spendingbuddy.app.ui.system.PennyButton
 import androidx.compose.ui.platform.LocalContext
 import com.spendingbuddy.app.R
 
@@ -30,14 +31,13 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.spendingbuddy.app.ui.system.PennyTray
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -139,7 +139,7 @@ fun AutoDetectScreen(
                     )
                     ErrorText(operationError)
                     if (setupAction != null) {
-                        AccentButton(
+                        PennyButton(
                             onClick = setupAction,
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -255,8 +255,7 @@ private fun RuleSheet(
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, containerColor = MaterialTheme.colorScheme.surface,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !busy || it != androidx.compose.material3.SheetValue.Hidden })) {
+    PennyTray(onDismiss = { if (!busy) onDismiss() }, dismissEnabled = !busy) {
         DialogSystemBars()
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())) {
             Text(if (existing == null) context.getString(R.string.tracking_add_a_shop) else context.getString(R.string.tracking_edit_shop), style = MaterialTheme.typography.headlineSmall)
@@ -285,7 +284,7 @@ private fun RuleSheet(
             }
             ErrorText(error)
             Spacer(Modifier.height(16.dp))
-            AccentButton(
+            PennyButton(
                 onClick = {
                     nameError = context.getString(R.string.tracking_enter_the_shop_name).takeIf { merchant.none { it.isLetterOrDigit() } }
                     error = when {

@@ -350,7 +350,8 @@ fun TodayScreen(
         }
         }
     }
-    RocketCelebration(play = launching, haptics = state.haptics, onFinished = { launching = false }, modifier = Modifier.fillMaxSize())
+    RocketCelebration(play = launching, haptics = state.haptics, onFinished = { }, modifier = Modifier.fillMaxSize())
+    ConfettiCelebration(play = launching, haptics = state.haptics, onFinished = { launching = false }, modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -581,12 +582,12 @@ fun FinishSheet(state: BuddyState, date: String, onConfirm: suspend (Long) -> St
             PennySegmented(listOf("No", "Yes"), if (rollOver) 1 else 0, { rollOver = it == 1 }, Modifier.width(128.dp), state.haptics)
         }
         ErrorText(error)
-        AccentButton(enabled = !busy, onClick = { scope.launch {
+        PennyButton(enabled = !busy, onClick = { scope.launch {
             busy = true
             try { error = onConfirm(if (offer && rollOver) transferable else 0L); if (error == null) onDismiss() } finally { busy = false }
-        } }, modifier = Modifier.fillMaxWidth(), haptics = state.haptics) { Text(stringResource(if (purchases.isEmpty()) R.string.purchase_no_spend_action else if (localDate == todayIndia()) R.string.purchase_finish_today else R.string.purchase_finish_day)) }
+        } }, modifier = Modifier.fillMaxWidth(), size = PennyButtonSize.Large, haptics = state.haptics) { Text(stringResource(if (purchases.isEmpty()) R.string.purchase_no_spend_action else if (localDate == todayIndia()) R.string.purchase_finish_today else R.string.purchase_finish_day)) }
         Spacer(Modifier.height(10.dp))
-        SecondaryButton(onClick = { if (!busy) onAdd() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.purchase_add_missed)) }
+        PennyButton(variant = PennyButtonVariant.Secondary, onClick = { if (!busy) onAdd() }, enabled = !busy, modifier = Modifier.fillMaxWidth(), haptics = state.haptics) { Text(stringResource(R.string.purchase_add_missed)) }
         Spacer(Modifier.height(12.dp))
         }
     }
@@ -599,7 +600,7 @@ fun ActivityScreen(state: BuddyState, now: ZonedDateTime, bottomBar: @Composable
         topBar = { ScreenTitle(stringResource(R.string.shell_activity)) }, bottomBar = bottomBar,
         snackbarHost = { snackbar?.let { SnackbarHost(it) } },
         floatingActionButton = {
-            AccentButton(onClick = onAdd, haptics = state.haptics) {
+            PennyButton(onClick = onAdd, haptics = state.haptics) {
                 Icon(PennyIcons.Add, null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.purchase_add))

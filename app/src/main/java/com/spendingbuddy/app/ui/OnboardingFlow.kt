@@ -2,6 +2,8 @@
 
 package com.spendingbuddy.app.ui
 
+import com.spendingbuddy.app.ui.system.PennyButtonSize
+import com.spendingbuddy.app.ui.system.PennyButton
 import androidx.compose.ui.platform.LocalContext
 import com.spendingbuddy.app.R
 
@@ -167,14 +169,15 @@ fun OnboardingFlow(
                 )
                 if (largeText) {
                     if (step > 0) TextButton(onClick = ::goBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(context.getString(R.string.onboarding_back)) }
-                    AccentButton(
+                    PennyButton(
                         onClick = {
                             if (step == ONBOARDING_STEPS - 1) {
                                 val limits = limitsOrShowError()
                                 if (limits != null) onComplete(name.trim().take(40), limits.dailyPaise, limits.weeklyPaise, automaticTracking, reminders)
                             } else if (step == 3 && needsSource) onNotificationAccess() else advance()
                         },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        size = com.spendingbuddy.app.ui.system.PennyButtonSize.Large,
                         haptics = state.haptics
                     ) {
                         Text(if (step == ONBOARDING_STEPS - 1) context.getString(R.string.onboarding_finish_setup) else if (step == 0) context.getString(R.string.onboarding_get_started) else if (step == 3 && needsSource) context.getString(R.string.onboarding_connect_payment_alerts) else context.getString(R.string.onboarding_continue))
@@ -184,14 +187,15 @@ fun OnboardingFlow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (step > 0) TextButton(onClick = ::goBack, modifier = Modifier.heightIn(min = 52.dp)) { Text(context.getString(R.string.onboarding_back)) }
-                    AccentButton(
+                    PennyButton(
                         onClick = {
                             if (step == ONBOARDING_STEPS - 1) {
                                 val limits = limitsOrShowError()
                                 if (limits != null) onComplete(name.trim().take(40), limits.dailyPaise, limits.weeklyPaise, automaticTracking, reminders)
                             } else if (step == 3 && needsSource) onNotificationAccess() else advance()
                         },
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                        modifier = Modifier.weight(1f),
+                        size = com.spendingbuddy.app.ui.system.PennyButtonSize.Large,
                         haptics = state.haptics
                     ) {
                         Text(if (step == ONBOARDING_STEPS - 1) context.getString(R.string.onboarding_finish_setup) else if (step == 0) context.getString(R.string.onboarding_get_started) else if (step == 3 && needsSource) context.getString(R.string.onboarding_connect_payment_alerts) else context.getString(R.string.onboarding_continue))

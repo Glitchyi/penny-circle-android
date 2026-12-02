@@ -2,6 +2,7 @@
 
 package com.spendingbuddy.app.ui
 
+import com.spendingbuddy.app.ui.system.PennyTray
 import android.content.Context
 
 import com.spendingbuddy.app.R
@@ -39,11 +40,7 @@ internal fun PrivacyLicensesSheet(onDismiss: () -> Unit) {
         }
     }
     val chunks = remember(text) { text.orEmpty().lineSequence().chunked(30).map { it.joinToString("\n") }.toList() }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = LocalPennyTokens.current.surface
-    ) {
+    PennyTray(onDismiss = onDismiss) {
         DialogSystemBars()
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).navigationBarsPadding().padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

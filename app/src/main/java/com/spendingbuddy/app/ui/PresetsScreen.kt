@@ -2,6 +2,7 @@
 
 package com.spendingbuddy.app.ui
 
+import com.spendingbuddy.app.ui.system.PennyTray
 import androidx.compose.ui.platform.LocalContext
 import com.spendingbuddy.app.R
 
@@ -194,8 +195,7 @@ private fun PresetEditSheet(state: BuddyState, existing: Preset?, onDismiss: () 
     val nameError = presetValidationMessage(rawNameError)
     val categoryError = presetValidationMessage(rawCategoryError)
     val reasonError = presetValidationMessage(rawReasonError)
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, containerColor = MaterialTheme.colorScheme.surface,
-        sheetState = rememberModalBottomSheetState(confirmValueChange = { !busy || it != SheetValue.Hidden })) {
+    PennyTray(onDismiss = { if (!busy) onDismiss() }, dismissEnabled = !busy) {
         DialogSystemBars()
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())) {
             Text(if (existing == null) context.getString(R.string.presets_new_preset) else context.getString(R.string.presets_edit_preset), style = MaterialTheme.typography.headlineSmall)
