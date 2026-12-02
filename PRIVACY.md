@@ -1,10 +1,12 @@
 # Penny Circle privacy
 
-Updated 13 November 2026. This describes the Android app in this repository; it is not a promise about Android, a phone vendor, or another circle member's device.
+Updated 2 December 2026. This describes the Android app in this repository; it is not a promise about Android, a phone vendor, or another circle member's device.
 
 ## What stays on your phone
 
 Purchases, limits, check-ins and preferences are stored in Android's private app storage. Payment tracking is optional. If enabled, supported incoming payment SMS and payment-app notifications are parsed on the phone; the original message text is not saved or sent. There is no scan of an old SMS inbox. Parsed payment details and a local duplicate-check reference can be retained.
+
+When automatic tracking receives a named-sender SMS, its latest processing outcome and time are stored only in local preferences. This replaces the previous outcome. The diagnostic contains no sender, message, merchant, amount or reference. It is excluded from app backups and peer sync. With SMS and notification access both enabled, only carrier-header messages from the default SMS app with a payment reference qualify for notification fallback.
 
 Shared payment screenshots are processed on-device and shown for review. Screenshot files and raw OCR drafts are not included in Circle synchronization. Imports require your review; they are not silently added. You can also use the app entirely through manual entry.
 

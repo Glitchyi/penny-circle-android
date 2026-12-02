@@ -71,6 +71,8 @@ fun AutoDetectScreen(
     onSms: () -> Unit,
     onNotifications: () -> Unit,
     onLiveUpdates: () -> Unit,
+    onBattery: () -> Unit,
+    onAppInfo: () -> Unit,
     onSaveRule: suspend (merchant: String, category: String, reason: String) -> String?,
     onDeleteRule: suspend (key: String) -> String?,
     snackbar: SnackbarHostState? = null
@@ -182,6 +184,7 @@ fun AutoDetectScreen(
                     )
                 }
             }
+            item { BackgroundTrackingSettings(onBattery, onAppInfo) }
             item {
                 SettingsGroup(
                     context.getString(R.string.tracking_your_shops), Modifier.enterRise(2),

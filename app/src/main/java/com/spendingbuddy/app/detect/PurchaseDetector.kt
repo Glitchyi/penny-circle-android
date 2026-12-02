@@ -20,18 +20,23 @@ object PurchaseDetector {
     val worker = Executors.newSingleThreadExecutor()
 
     /** Call on [worker]. [title] is a notification title that is part of the message (not a sender name). */
-    fun onMessage(context: Context, text: String, title: String = "") {
+    internal fun onMessage(context: Context, text: String, title: String = "", requireReference: Boolean = false): SmsResult? {
         val app = context.applicationContext
         val repo = BuddyRepository.get(app)
-        if (!repo.state.value.autoDetect) return
-        val payment = PaymentMessageParser.parse(text, title) ?: return
-        when (val outcome = repo.recordDetection(payment)) {
+        if (!repo.state.value.autoDetect) return null
+        val payment = PaymentMessageParser.parse(text, title) ?: return SmsResult.NoMatch
+        if (requireReference && payment.ref.isEmpty()) return SmsResult.NoMatch
+        return when (val outcome = repo.recordDetection(payment)) {
             is DetectionOutcome.Added -> {
-                DetectionNotifications.showAdded(app, repo.state.value, outcome.expense)
                 HoldReleaseWorker.schedule(app)
+                DetectionNotifications.showAdded(app, repo.state.value, outcome.expense)
+                SmsResult.Added
             }
-            is DetectionOutcome.Asked -> DetectionNotifications.showAsk(app, outcome.pending)
-            DetectionOutcome.Ignored -> Unit
+            is DetectionOutcome.Asked -> {
+                DetectionNotifications.showAsk(app, outcome.pending)
+                SmsResult.Review
+            }
+            DetectionOutcome.Ignored -> SmsResult.Skipped
         }
     }
 
@@ -86,3 +91,5 @@ object PurchaseDetector {
         "com.truecaller"
     )
 }
+
+internal enum class SmsResult { Added, Review, Skipped, NoMatch, Error }

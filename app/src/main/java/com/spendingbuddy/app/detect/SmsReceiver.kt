@@ -17,10 +17,20 @@ class SmsReceiver : BroadcastReceiver() {
         if (parts.isEmpty()) return
         val sender = parts.first().displayOriginatingAddress.orEmpty()
         if (!looksLikeBusinessSender(sender)) return
+        if (parts.any { it.displayOriginatingAddress != sender }) return
         val body = parts.joinToString("") { it.displayMessageBody.orEmpty() }
         val pending = goAsync()
         PurchaseDetector.worker.execute {
-            try { PurchaseDetector.onMessage(context.applicationContext, body) } catch (_: Exception) { } finally { pending.finish() }
+            try {
+                val app = context.applicationContext
+                val result = try { PurchaseDetector.onMessage(app, body) } catch (_: Exception) { SmsResult.Error }
+                if (result != null) app.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE).edit()
+                    .putString("result", result.name).putLong("time", System.currentTimeMillis()).apply()
+            } finally { pending.finish() }
         }
+    }
+
+    companion object {
+        internal const val STATUS_PREFS = "last_bank_sms"
     }
 }

@@ -736,6 +736,8 @@ fun SpendingBuddyApp() {
                     onSms = { if (access.sms) activity?.openAppSettings() else activity?.requestSms { accessTick++ } },
                     onNotifications = { if (access.canNotify) activity?.openLiveUpdateSettings() else activity?.requestNotifications { accessTick++ } },
                     onLiveUpdates = { activity?.openLiveUpdateSettings() },
+                    onBattery = { activity?.openBatterySettings() },
+                    onAppInfo = { activity?.openAppSettings() },
                     onSaveRule = { merchant, category, reason -> localOperationError(context.getString(R.string.shell_save_rule_error)) { repo.saveMerchantRule(merchant, category, reason); null } },
                     onDeleteRule = { key -> localOperationError(context.getString(R.string.shell_delete_rule_error)) { repo.removeMerchantRule(key); null } },
                     snackbar = snackbar

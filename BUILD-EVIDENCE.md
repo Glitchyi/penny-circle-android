@@ -1,5 +1,9 @@
 # Build evidence — Penny Circle 0.3.1 (versionCode 4)
 
+## SMS reliability cloud handoff, 2 December 2026
+
+Core and Android JVM tests ran with 276 passes and two optional skips (UCI and online iroh). The API 36 emulator received a synthetic named-sender debit with the app backgrounded, recorded one ₹123.45 expense, and kept that total after a repeat, an OTP, and an ordinary phone-number message. The local status contained only the outcome and time. This exercise preceded final tightening of the debit abbreviation pattern and notification source checks. The emulator was closed. HyperOS, actual default SMS app notification fallback and overnight/Doze delivery still need validation. A final local signing run was interrupted for transfer to cloud. No signed artifact was verified for this checkpoint.
+
 ## Calm Rings PR follow-up, 2 December 2026
 
 Built the debug APK and ran `:core:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug` with JDK 21. Core passed 179 tests with two optional evaluations skipped (online iroh and the external UCI SMS dataset). All 94 Android JVM tests passed. Release lint reported zero errors, 90 warnings and two hints.
