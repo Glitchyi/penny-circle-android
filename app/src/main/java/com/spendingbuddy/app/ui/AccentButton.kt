@@ -1,6 +1,5 @@
 package com.spendingbuddy.app.ui
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -37,6 +36,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.dp
+import com.spendingbuddy.app.ui.system.PennyHaptic
+import com.spendingbuddy.app.ui.system.PennyHaptics
 
 /** Quiet frosted button for the second choice on a screen. Same height and press feel as [AccentButton]. */
 @Composable
@@ -95,7 +96,7 @@ fun AccentButton(
         label = "press"
     )
     LaunchedEffect(pressed, enabled, haptics) {
-        if (pressed && enabled && haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if (pressed && enabled) PennyHaptics.perform(view, PennyHaptic.Tick, haptics)
     }
     Box(
         modifier

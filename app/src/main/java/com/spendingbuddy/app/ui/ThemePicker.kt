@@ -3,7 +3,6 @@ package com.spendingbuddy.app.ui
 import androidx.compose.ui.platform.LocalContext
 import com.spendingbuddy.app.R
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
@@ -47,6 +46,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.spendingbuddy.app.ui.system.PennyHaptic
+import com.spendingbuddy.app.ui.system.PennyHaptics
 import androidx.compose.ui.unit.sp
 import android.content.Context
 import com.spendingbuddy.app.rupees
@@ -134,7 +135,7 @@ private fun ThemeCard(
                 selected = selected,
                 role = Role.RadioButton,
                 onClick = {
-                    if (!selected && haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    if (!selected) PennyHaptics.perform(view, PennyHaptic.Tick, haptics)
                     onClick()
                 }
             )

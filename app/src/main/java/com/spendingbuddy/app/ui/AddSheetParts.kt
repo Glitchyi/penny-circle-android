@@ -3,7 +3,6 @@ package com.spendingbuddy.app.ui
 import androidx.compose.ui.platform.LocalContext
 import com.spendingbuddy.app.R
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -62,6 +61,8 @@ import androidx.compose.ui.unit.sp
 import com.spendingbuddy.app.appendRotaryDecimal
 import com.spendingbuddy.app.appendRotaryDigit
 import com.spendingbuddy.app.removeRotaryLastCharacter
+import com.spendingbuddy.app.ui.system.PennyHaptic
+import com.spendingbuddy.app.ui.system.PennyHaptics
 
 /** Capsule switch with a thumb that slides between the options. */
 @Composable
@@ -237,7 +238,7 @@ private fun KeypadKey(key: String, label: String, haptics: Boolean, modifier: Mo
             .drawBehind { drawRect(fill) }
             .then(if (focused) Modifier.border(OutlinedTextFieldDefaults.FocusedBorderThickness, t.text, RoundedCornerShape(20.dp)) else Modifier)
             .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button) {
-                if (haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                PennyHaptics.perform(view, PennyHaptic.Tick, haptics)
                 onClick()
             }
             .semantics { contentDescription = label },

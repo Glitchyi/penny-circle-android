@@ -3,7 +3,6 @@ package com.spendingbuddy.app.ui
 import androidx.compose.ui.platform.LocalContext
 import com.spendingbuddy.app.R
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -28,6 +27,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
+import com.spendingbuddy.app.ui.system.PennyHaptic
+import com.spendingbuddy.app.ui.system.PennyHaptics
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import androidx.compose.foundation.background
@@ -189,7 +190,6 @@ internal fun SwipeToFinish(onSwiped: () -> Unit, onTap: () -> Unit, haptics: Boo
         if (travel > 0f && offset >= travel * 0.72f && !completionTriggered) {
             if (reviewOnSwipe) {
                 settleBack()
-                if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                 latestOnSwiped.value()
                 return
             }
@@ -201,8 +201,6 @@ internal fun SwipeToFinish(onSwiped: () -> Unit, onTap: () -> Unit, haptics: Boo
                 else animation.animateTo(travel, PennyMotion.spatial()) { offset = value }
                 offset = animation.value
             }
-            // A distinct confirmation pulse occurs only after an uncancelled release clears the threshold.
-            if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             latestOnSwiped.value()
         } else settleBack()
     }
@@ -233,28 +231,26 @@ internal fun SwipeToFinish(onSwiped: () -> Unit, onTap: () -> Unit, haptics: Boo
                     onDragEnd = { completeSwipe() },
                     onDragCancel = { if (!completionTriggered) settleBack() },
                     onHorizontalDrag = { _, delta ->
-                        val logicalDelta = delta * directionSign
-                        val resistedDelta = if (logicalDelta > 0f && travel > 0f && offset >= travel * 0.82f) logicalDelta * 0.62f else logicalDelta
-                        offset = (offset + resistedDelta).coerceIn(0f, travel)
-                        val progress = if (travel > 0f) offset / travel else 0f
-                        val step = when {
-                            progress >= 0.90f -> 4
-                            progress >= 0.72f -> 3
-                            progress >= 0.46f -> 2
-                            progress >= 0.22f -> 1
-                            else -> 0
-                        }
-                        // Fire at most once per newly reached detent in this drag, even if the finger wavers backward.
-                        if (step > highestHapticStep) {
-                            highestHapticStep = step
-                            if (haptics) view.performHapticFeedback(
-                                when (step) {
-                                    4 -> HapticFeedbackConstants.LONG_PRESS
-                                    3 -> HapticFeedbackConstants.KEYBOARD_TAP
-                                    else -> HapticFeedbackConstants.CLOCK_TICK
-                                }
-                            )
-                        }
+                    val logicalDelta = delta * directionSign
+                    val resistedDelta = if (logicalDelta > 0f && travel > 0f && offset >= travel * 0.82f) logicalDelta * 0.62f else logicalDelta
+                    offset = (offset + resistedDelta).coerceIn(0f, travel)
+                    val progress = if (travel > 0f) offset / travel else 0f
+                    val step = when {
+                        progress >= 0.90f -> 4
+                        progress >= 0.72f -> 3
+                        progress >= 0.46f -> 2
+                        progress >= 0.22f -> 1
+                        else -> 0
+                    }
+                    // Fire at most once per newly reached detent in this drag, even if the finger wavers backward.
+                    if (step > highestHapticStep) {
+                        highestHapticStep = step
+                        PennyHaptics.perform(
+                            view,
+                            if (step == 3) PennyHaptic.Threshold else PennyHaptic.Tick,
+                            haptics
+                        )
+                    }
                     }
                 )
             },

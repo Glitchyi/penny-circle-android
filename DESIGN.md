@@ -141,13 +141,14 @@ Neutral first. Each theme supplies the same roles; screens never use raw hex val
 | `text` | #14121A | #F4F2FA | #F1F5F3 | #F2F5FA |
 | `muted` | #6B6878 | #9C97AE | #8E9995 | #8E99AD |
 | `accent` (primary action, Today ring) | #6A3DF5 | #9D6BFF | #00E599 | #4D9BFF |
-| `ring.week` | #00A3FF | #4CC2FF | #59D8FF | #8AE0FF |
-| `ring.calm` (no-impulse ring) | #18B26B | #3BE08F | #C7F25A | #57E3A6 |
-| `danger` (impulse, over limit) | #E5484D | #FF6369 | #FF6B6B | #FF6B70 |
+| `ring.week` | #0094E8 | #4CC2FF | #59D8FF | #8AE0FF |
+| `ring.calm` (no-impulse ring) | #16A262 | #3BE08F | #C7F25A | #57E3A6 |
+| `danger` (impulse, over limit) | #C93F44 | #FF6369 | #FF6B6B | #FF6B70 |
 | `onAccent` | #FFFFFF | #0B0A10 | #04130D | #050A14 |
 
 Ring colours are new: decision D2. Every text pair must keep passing `ThemeContrastTest` and
 `CategoryContrastTest`. Rings must keep a 3:1 contrast against `bg` (WCAG 2.2 for non-text).
+Light Horizon's three updated values are minimally deepened to meet the required 3:1 ring and 4.5:1 danger contrast checks.
 
 ### 3.6 Gradients (delight only)
 

@@ -1,17 +1,10 @@
 package com.spendingbuddy.app.ui
 
-import android.os.VibrationAttributes
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
-import android.view.HapticFeedbackConstants
-import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,13 +19,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.PI
+import com.spendingbuddy.app.ui.system.PennyHaptic
+import com.spendingbuddy.app.ui.system.PennyHaptics
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.abs
@@ -64,30 +57,20 @@ fun RocketCelebration(play: Boolean, haptics: Boolean, onFinished: () -> Unit, m
     val progress = remember { Animatable(0f) }
     val reducedMotion = LocalReducedMotion.current
     val tokens = LocalPennyTokens.current
-    val context = LocalContext.current
     val view = LocalView.current
-    val vibrator = remember(context) { context.getSystemService(VibratorManager::class.java)?.defaultVibrator }
     val currentOnFinished = rememberUpdatedState(onFinished)
 
     LaunchedEffect(play) {
         if (!play) return@LaunchedEffect
+        PennyHaptics.perform(view, PennyHaptic.Celebrate, haptics)
         if (reducedMotion) {
-            if (haptics) runCatching { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
             delay(420L)
             currentOnFinished.value()
             return@LaunchedEffect
         }
-        val v = vibrator
-        if (haptics && v != null) {
-            launch { runCelebrationHaptics(v, view) }
-        }
         progress.snapTo(0f)
         progress.animateTo(1f, tween(ROCKET_DURATION_MS, easing = LinearEasing))
         currentOnFinished.value()
-    }
-
-    DisposableEffect(play) {
-        onDispose { runCatching { vibrator?.cancel() } }
     }
 
     if (play) {
@@ -95,59 +78,6 @@ fun RocketCelebration(play: Boolean, haptics: Boolean, onFinished: () -> Unit, m
             if (reducedMotion) drawReducedCelebration(tokens) else drawCelebration(progress.value, tokens)
         }
     }
-}
-
-private suspend fun runCelebrationHaptics(vibrator: Vibrator, view: View) {
-    val attrs = VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
-    // a. Ignition
-    runCatching {
-        vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK), attrs)
-    }
-    // b. Engine rumble ramp, starts ~120 ms after ignition
-    delay(120)
-    runCatching {
-        val effect = if (vibrator.hasAmplitudeControl()) {
-            val segments = 22
-            val timings = LongArray(1 + segments * 2)
-            val amplitudes = IntArray(1 + segments * 2)
-            for (k in 0 until segments) {
-                timings[2 * k + 1] = 45L   // ON
-                timings[2 * k + 2] = 25L   // OFF
-                amplitudes[2 * k + 1] = (40 + (200 - 40) * k / (segments - 1))
-                amplitudes[2 * k + 2] = 0
-            }
-            VibrationEffect.createWaveform(timings, amplitudes, -1)
-        } else {
-            val segments = 22
-            val timings = LongArray(1 + segments * 2)
-            for (k in 0 until segments) {
-                timings[2 * k + 1] = 45L
-                timings[2 * k + 2] = 25L
-            }
-            VibrationEffect.createWaveform(timings, -1)
-        }
-        vibrator.vibrate(effect, attrs)
-    }
-    // c. Burst, measured from ignition
-    delay((ROCKET_DURATION_MS * ROCKET_BURST_T).toLong() - 120L)
-    runCatching {
-        val quick = VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
-        val click = VibrationEffect.Composition.PRIMITIVE_CLICK
-        val thud = VibrationEffect.Composition.PRIMITIVE_THUD
-        val effect = if (vibrator.areAllPrimitivesSupported(quick, click, thud)) {
-            VibrationEffect.startComposition()
-                .addPrimitive(quick, 0.8f)
-                .addPrimitive(click, 1.0f, 40)
-                .addPrimitive(thud, 1.0f, 70)
-                .compose()
-        } else {
-            VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
-        }
-        vibrator.vibrate(effect, attrs)
-    }
-    // d. Success tap
-    delay(350)
-    runCatching { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
 }
 
 private fun DrawScope.drawCelebration(t: Float, tokens: PennyTokens) {

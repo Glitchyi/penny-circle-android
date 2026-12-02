@@ -16,8 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +27,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
+import com.spendingbuddy.app.ui.system.PennyHaptic
+import com.spendingbuddy.app.ui.system.PennyHaptics
 
 private const val STAMP_REST_ROTATION = -4f
 
@@ -40,7 +41,7 @@ private const val STAMP_REST_ROTATION = -4f
 @Composable
 fun FinishStamp(date: String, finishedAt: Long?, animate: Boolean, haptics: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
     var playedFor by rememberSaveable { mutableStateOf("") }
     val reduced = LocalReducedMotion.current
     val shouldRun = animate && playedFor != date
@@ -58,14 +59,14 @@ fun FinishStamp(date: String, finishedAt: Long?, animate: Boolean, haptics: Bool
         }
         if (!shouldRun) return@LaunchedEffect
         playedFor = date
-        if (!play) { if (haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress); return@LaunchedEffect }
+        if (!play) { PennyHaptics.perform(view, PennyHaptic.Confirm, haptics); return@LaunchedEffect }
         coroutineScope {
             launch { alpha.animateTo(1f, tween(140)) }
             launch { rotation.animateTo(STAMP_REST_ROTATION, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)) }
             launch {
                 // Impact: the first time the stamp reaches its resting size.
                 snapshotFlow { scale.value }.first { it <= 1f }
-                if (haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                PennyHaptics.perform(view, PennyHaptic.Confirm, haptics)
             }
             scale.animateTo(1f, spring(0.45f, 380f))
         }

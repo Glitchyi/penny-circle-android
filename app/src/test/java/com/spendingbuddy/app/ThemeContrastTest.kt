@@ -30,6 +30,8 @@ class ThemeContrastTest {
             check(theme, "muted/bg", t.muted, t.bg, 4.5)
             check(theme, "muted/surface2", t.muted, t.surface2, 4.5)
             check(theme, "accent/bg", t.accent, t.bg, 3.0)
+            check(theme, "ringWeek/bg", t.ringWeek, t.bg, 3.0)
+            check(theme, "ringCalm/bg", t.ringCalm, t.bg, 3.0)
             check(theme, "danger/bg", t.danger, t.bg, 4.5)
             check(theme, "muted/surface", t.muted, t.surface, 4.5)
             check(theme, "danger/surface", t.danger, t.surface, 4.5)

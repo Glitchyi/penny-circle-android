@@ -2,7 +2,6 @@ package com.spendingbuddy.app
 
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -56,6 +55,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.res.ResourcesCompat
 import com.spendingbuddy.app.ui.LocalReducedMotion
+import com.spendingbuddy.app.ui.system.PennyHaptic
+import com.spendingbuddy.app.ui.system.PennyHaptics
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -157,10 +158,7 @@ private fun rotaryHitDigit(point: Offset, center: Offset, radius: Float): Int? {
 }
 
 private fun performRotaryTick(view: View, enabled: Boolean) {
-    // No FLAG_IGNORE_GLOBAL_SETTING: Android's global haptic preference remains authoritative.
-    if (enabled && view.isHapticFeedbackEnabled) {
-        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-    }
+    PennyHaptics.perform(view, PennyHaptic.Tick, enabled)
 }
 
 private suspend fun springRotaryHome(

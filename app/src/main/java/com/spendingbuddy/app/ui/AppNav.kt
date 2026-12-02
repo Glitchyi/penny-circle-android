@@ -116,6 +116,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.spendingbuddy.app.Destinations
 import com.spendingbuddy.app.notificationTopLevelRoute
 import com.spendingbuddy.app.Expense
+import com.spendingbuddy.app.ui.system.PennyHaptic
+import com.spendingbuddy.app.ui.system.PennyHaptics
+import com.spendingbuddy.app.ui.system.PennyNavBar
+import com.spendingbuddy.app.ui.system.PennyNavItem
 import com.spendingbuddy.app.INDIA_ZONE
 import com.spendingbuddy.app.MainActivity
 import com.spendingbuddy.app.Visibility
@@ -179,6 +183,7 @@ fun SpendingBuddyApp() {
     val restoreInProgress = recoveryOperation?.kind == RecoveryKind.Restore
     val recoveryInProgress = recoveryOperation != null
     val nav = rememberNavController()
+    val initialDestination = remember(nav) { if (state.onboardingDone) TODAY else ONBOARDING }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val actions = remember { ManagerCircleActions(context.applicationContext, peerManager, scope, snackbar) { code -> activity?.shareInvite(code) } }
@@ -588,7 +593,7 @@ fun SpendingBuddyApp() {
                             gestureTargetRoute = destination
                             committed = true
                             nav.goTopLevel(destination)
-                            if (state.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                            PennyHaptics.perform(view, PennyHaptic.Tick, state.haptics)
                         }
                         } finally {
                             // A committed handoff is cleared after its NavHost entry composes; every other
@@ -612,7 +617,7 @@ fun SpendingBuddyApp() {
         ) {
         NavHost(
             navController = nav,
-            startDestination = if (state.onboardingDone) TODAY else ONBOARDING,
+            startDestination = initialDestination,
             enterTransition = {
                 if (gestureSourceRoute == initialState.destination.route && gestureTargetRoute == targetState.destination.route) EnterTransition.None
                 else PaneMotion.enter(PaneMotion.direction(initialState.destination.route, targetState.destination.route) * layoutSign, reducedMotion)
@@ -785,7 +790,17 @@ fun SpendingBuddyApp() {
                 }
             }
             pane(ONBOARDING) {
-                val finish = { nav.navigate(TODAY) { popUpTo(ONBOARDING) { inclusive = true } } }
+                val finish = {
+                    val todayOnBackStack = runCatching { nav.getBackStackEntry(TODAY) }.isSuccess
+                    when (onboardingFinishAction(nav.currentDestination?.route, todayOnBackStack)) {
+                        OnboardingFinishAction.KeepCurrent -> Unit
+                        OnboardingFinishAction.ReturnToExistingToday -> nav.popBackStack(TODAY, inclusive = false)
+                        OnboardingFinishAction.NavigateToToday -> nav.navigate(TODAY) {
+                            popUpTo(ONBOARDING) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
                 OnboardingFlow(
                     state = state,
                     access = detectionAccess,
@@ -832,14 +847,19 @@ fun SpendingBuddyApp() {
             enter = if (reducedMotion) EnterTransition.None else slideInVertically(tween(220)) { it } + expandVertically(tween(220)),
             exit = if (reducedMotion) ExitTransition.None else slideOutVertically(tween(220)) { it } + shrinkVertically(tween(220))
         ) {
-            TopLevelBar(currentRoute, haptics = state.haptics) {
-                paneGestureGeneration++
-                paneSettleJob?.cancel()
-                paneDragOffset = 0f
-                gestureSourceRoute = null
-                gestureTargetRoute = null
-                nav.goTopLevel(it)
-            }
+            PennyNavBar(
+                items = topLevel.map { PennyNavItem(it.route, stringResource(it.labelRes), it.icon) },
+                selectedRoute = currentRoute,
+                onSelect = { route ->
+                    paneGestureGeneration++
+                    paneSettleJob?.cancel()
+                    paneDragOffset = 0f
+                    gestureSourceRoute = null
+                    gestureTargetRoute = null
+                    nav.goTopLevel(route)
+                },
+                haptics = state.haptics
+            )
         }
         }
         }
@@ -850,7 +870,7 @@ fun SpendingBuddyApp() {
 /** Each moving pane paints its own opaque canvas so text never overlaps the outgoing pane. */
 private fun NavGraphBuilder.pane(route: String, contentModifier: Modifier = Modifier, content: @Composable () -> Unit) {
     composable(route) {
-        Box(Modifier.fillMaxSize().then(contentModifier).auroraBackground(animate = false)) { content() }
+        Box(Modifier.fillMaxSize().then(contentModifier).auroraBackground(animate = false, onboarding = route == ONBOARDING)) { content() }
     }
 }
 
@@ -922,7 +942,7 @@ private fun TopLevelBar(currentRoute: String?, haptics: Boolean = true, onSelect
                             .selectable(selected = isSelected, role = Role.Tab, onClick = {
                                 if (!isSelected) {
                                     onSelect(item.route)
-                                    if (haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                                    PennyHaptics.perform(view, PennyHaptic.Tick, haptics)
                                 }
                             })
                             .padding(horizontal = if (largeText) 2.dp else 4.dp, vertical = if (largeText) 8.dp else 6.dp),
