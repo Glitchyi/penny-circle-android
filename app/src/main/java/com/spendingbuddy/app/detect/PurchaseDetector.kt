@@ -20,23 +20,35 @@ object PurchaseDetector {
     val worker = Executors.newSingleThreadExecutor()
 
     /** Call on [worker]. [title] is a notification title that is part of the message (not a sender name). */
-    internal fun onMessage(context: Context, text: String, title: String = "", requireReference: Boolean = false): SmsResult? {
+    internal fun onMessage(
+        context: Context,
+        text: String,
+        title: String = "",
+        requireReference: Boolean = false,
+        report: (SmsResult) -> Unit = {}
+    ) {
         val app = context.applicationContext
-        val repo = BuddyRepository.get(app)
-        if (!repo.state.value.autoDetect) return null
-        val payment = PaymentMessageParser.parse(text, title) ?: return SmsResult.NoMatch
-        if (requireReference && payment.ref.isEmpty()) return SmsResult.NoMatch
-        return when (val outcome = repo.recordDetection(payment)) {
+        val outcome = try {
+            val repo = BuddyRepository.get(app)
+            if (!repo.state.value.autoDetect) return
+            val payment = PaymentMessageParser.parse(text, title)
+            if (payment == null || (requireReference && payment.ref.isEmpty())) return report(SmsResult.NoMatch)
+            repo.recordDetection(payment)
+        } catch (_: Exception) {
+            return report(SmsResult.Error)
+        }
+        // Record the decision before WorkManager or notification IPC can delay the receiver.
+        when (outcome) {
             is DetectionOutcome.Added -> {
+                report(SmsResult.Added)
                 HoldReleaseWorker.schedule(app)
-                DetectionNotifications.showAdded(app, repo.state.value, outcome.expense)
-                SmsResult.Added
+                DetectionNotifications.showAdded(app, BuddyRepository.get(app).state.value, outcome.expense)
             }
             is DetectionOutcome.Asked -> {
+                report(SmsResult.Review)
                 DetectionNotifications.showAsk(app, outcome.pending)
-                SmsResult.Review
             }
-            DetectionOutcome.Ignored -> SmsResult.Skipped
+            DetectionOutcome.Ignored -> report(SmsResult.Skipped)
         }
     }
 

@@ -4,7 +4,7 @@ A private spending notebook for a small circle of friends, built for Android wit
 
 The Calm Rings development branch previews a sample spending day, circle check-in and streak during setup. In-app feedback uses a themed message with Undo where the action supports it.
 
-Under Settings → Automatic tracking → Background tracking, check the last direct bank SMS outcome, open Android battery settings and find Xiaomi background autostart guidance. A referenced carrier alert in the default SMS app can also serve as a fallback when notification access is enabled. Only direct bank SMS update the displayed outcome. Android can start the process to deliver an SMS. After a force stop, reopen the app. A missing outcome cannot identify why an alert never arrived.
+Under Settings → Automatic tracking → Background tracking, check the last direct bank SMS outcome, open Android battery settings and find Xiaomi background autostart guidance. A referenced carrier alert in the default SMS app can also serve as a fallback when notification access is enabled. Only direct bank SMS update the displayed outcome. Android can start the process to deliver an SMS. After a force stop, reopen the app. Android can hide notification content from listeners. The SMS app fallback needs the sender and payment text, and a missing direct outcome cannot identify why an alert never arrived.
 
 ## Install
 

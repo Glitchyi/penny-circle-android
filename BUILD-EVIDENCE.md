@@ -1,10 +1,30 @@
 # Build evidence — Penny Circle 0.3.1 (versionCode 4)
 
-## PR #1 cloud verification, 2 December 2026
+## PR #1 cloud verification, 2–3 December 2026 (IST)
 
 On the PR head `4bf4622`, Gradle 8.13 and JDK 21 completed `:core:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug`. Core passed 182 tests and skipped two optional evaluations (external UCI corpus and online iroh). Android JVM passed all 94. Release lint reported zero errors, 82 warnings and two hints. Debug assembly succeeded.
 
 The same tasks succeeded after adding the Android 11+ package visibility query required by `Telephony.Sms.getDefaultSmsPackage()` and clarifying Background tracking guidance. The query for SMS delivery receivers is present in the packaged debug manifest. The core suite covers duplicate references, equal-value payments with different references, Undo, and the circle snapshot before and after the hold. No production signing was performed.
+
+### Direct delivery, fallback and Background tracking on API 33
+
+A fresh Android 13 AOSP emulator ran the corrected debug APK. A disposable SMS role holder discarded incoming messages and posted synthetic carrier notifications on command. It was outside Penny Circle’s SMS package list. Direct SMS and notification-listener permissions were enabled, and the listener was disconnected for the cold-start test. The tests used generated data only.
+
+- Cold delivery exposed a diagnostic ordering issue. Android started Penny Circle for a debit after `am kill` and the expense reached disk, but the broadcast timed out during follow-up work before the latest outcome was saved. The direct receiver now commits the result on its worker before scheduling the hold release or posting a card. All four Gradle tasks succeeded after this change, with 276 passes, two optional skips and release lint at zero errors, 82 warnings and two hints.
+- With the fix, the test confirmed no PID and `stopped=false` before injecting a synthetic SMS through Android’s telephony service. The manifest receiver recorded one ₹75 Auto purchase, an exact 600,000 ms hold, and the timestamped Added outcome. A separate named-sender debit from the emulator modem console also restarted the killed process and recorded one additional purchase.
+- A notification alone from the default SMS fixture saved a second ₹75 payment with a different reference and left the direct status unchanged. Its matching direct SMS reported Skipped. A two-part direct SMS (the debit verb split across PDUs) added a third payment. The matching notification and then an independent fourth referenced notification left four distinct ₹75 purchases and zero pending candidates.
+- OTP, credit, refund and failed-payment SMS each produced NoMatch. A payment from an ordinary phone number changed neither the count nor the direct status. The saved state contained no tested message bodies or sender addresses. The direct diagnostics contained only outcome and time.
+- In Settings → Automatic tracking → Background tracking the accessibility tree showed the latest direct outcome and time. The battery row opened Android settings. Changing the emulator battery exemption there and returning with Back refreshed the row from optimized to exempt. The exemption was restored afterward.
+
+### Notification visibility on API 36
+
+Both emulators used software CPU emulation. API 36 needed extended system watchdog and hardware timeouts to boot and keep system services running, so these runs provide no latency or overnight reliability measurement. The corrected APK again recorded a cold direct debit, a separate notification-first debit with a different reference, and the direct repeat as Skipped. It also recognized the joined multipart debit, rejected the four non-payment cases and ignored an ordinary sender. API 33 supplied the Settings round-trip evidence above. A System UI timeout interrupted the additional API 36 Settings check.
+
+One API 36 fallback notification was posted but produced no new entry. A controlled follow-up used a second notification listener that compared metadata in memory and logged only flags and synthetic test IDs. Android delivered one fixture alert with the expected carrier header and text. For the next, it substituted the SMS app label and the system’s redacted notification message. Penny Circle recorded only the alert with readable fields. Its direct status stayed unchanged. This demonstrates one reason a notification-only fallback can miss a payment. The exact content delivered for the initial miss was not observed.
+
+After the emulator checks, the Settings footer was updated to explain notification redaction. The four Gradle tasks passed again. Final debug APK SHA-256: `96d592de8b051fde58fbe650a6cf22974145962634800ee6ad24a98e87cb6019`.
+
+Xiaomi-specific wording was checked in source. Physical Xiaomi 15 checks remain open for actual menu paths, autostart, locked-screen and overnight delivery, Doze, and the notification format exposed by the installed messaging app. These synthetic tests establish delivery from specific inputs. They cannot identify a message Android never delivered or establish future uptime. No production key was used.
 
 ## SMS reliability cloud handoff, 2 December 2026
 

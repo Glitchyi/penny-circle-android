@@ -23,9 +23,13 @@ class SmsReceiver : BroadcastReceiver() {
         PurchaseDetector.worker.execute {
             try {
                 val app = context.applicationContext
-                val result = try { PurchaseDetector.onMessage(app, body) } catch (_: Exception) { SmsResult.Error }
-                if (result != null) app.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE).edit()
-                    .putString("result", result.name).putLong("time", System.currentTimeMillis()).apply()
+                PurchaseDetector.onMessage(app, body) { result ->
+                    // This worker can lose its process as soon as Android finishes the broadcast.
+                    app.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE).edit()
+                        .putString("result", result.name).putLong("time", System.currentTimeMillis()).commit()
+                }
+            } catch (_: Exception) {
+                // A notification failure does not change a decision already saved on this phone.
             } finally { pending.finish() }
         }
     }
