@@ -69,10 +69,16 @@ fun ScreenTitle(title: String, onBack: (() -> Unit)? = null, action: (@Composabl
 @Composable
 fun Rule(modifier: Modifier = Modifier) = HorizontalDivider(modifier, thickness = PennyBorders.Hairline, color = MaterialTheme.colorScheme.outlineVariant)
 
-/** Standard card: the same frosted panel as the Today screen, with 16dp padding. */
+/** Standard card: calm rounded surface with a hairline border in dark themes. */
 @Composable
 fun NotebookSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.glass(RoundedCornerShape(24.dp)).padding(16.dp), content = content)
+    val t = LocalPennyTokens.current
+    Column(
+        modifier.clip(PennyShapes.Lg).background(t.surface)
+            .then(if (t.dark) Modifier.border(1.dp, t.border, PennyShapes.Lg) else Modifier)
+            .padding(16.dp),
+        content = content
+    )
 }
 
 @Composable
@@ -128,39 +134,40 @@ fun PurchaseRow(expense: Expense, modifier: Modifier = Modifier, onClick: (() ->
     val cc = CategoryColors.forCategory(if (impulse) IMPULSE else expense.category, LocalPennyTokens.current.dark)
     val largeText = LocalDensity.current.fontScale >= 1.4f
     val base = modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).semantics(mergeDescendants = true) {}.then(if (flat) Modifier.padding(horizontal = 16.dp) else Modifier)
-    BoxWithConstraints((if (onClick != null) base.clickable(onClick = onClick) else base).padding(vertical = 10.dp)) {
-        val stacked = largeText || maxWidth < 260.dp
-        Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(4.dp).height(42.dp).clip(RoundedCornerShape(2.dp)).background(if (impulse) MaterialTheme.colorScheme.error else Color.Transparent))
+    val t = LocalPennyTokens.current
+    Row(
+        (if (onClick != null) base.clip(PennyShapes.Md).clickable(onClick = onClick) else base)
+            .then(if (flat) Modifier else Modifier.clip(PennyShapes.Md).background(t.surface))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(shape = PennyShapes.Sm, color = cc.container, modifier = Modifier.size(40.dp)) {
+            Box(contentAlignment = Alignment.Center) { Icon(categoryIconVector(expense.category), contentDescription = null, tint = cc.content, modifier = Modifier.size(22.dp)) }
+        }
         Spacer(Modifier.width(12.dp))
-        Surface(shape = PennyShapes.Medium, color = cc.container, modifier = Modifier.size(36.dp)) {
-            Box(contentAlignment = Alignment.Center) { Icon(categoryIconVector(expense.category), contentDescription = null, tint = cc.content, modifier = Modifier.size(20.dp)) }
-        }
-        Spacer(Modifier.width(10.dp))
-        if (stacked) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(expense.merchant.ifBlank { expense.category }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                Text(rupees(expense.amountPaise), style = MaterialTheme.typography.titleMedium, color = if (impulse) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (expense.merchant.isNotBlank()) CategoryChip(expense.category)
-                    if (expense.needsCategory) Text(context.getString(R.string.component_needs_category), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                    else if (expense.source == com.spendingbuddy.app.SOURCE_AUTO) Text(context.getString(R.string.component_auto), style = MaterialTheme.typography.labelMedium.copy(fontFamily = PennyType.Mono), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (impulse) Surface(shape = PennyShapes.Sm, color = t.danger.copy(alpha = .13f)) {
+                    Row(Modifier.padding(horizontal = 7.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("▲", color = t.danger, style = MaterialTheme.typography.labelMedium)
+                        Spacer(Modifier.width(4.dp))
+                        Text(context.getString(R.string.component_impulse), color = t.danger, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    }
                 }
-                Text(if (impulse) context.getString(R.string.component_impulse) else expense.reason, style = MaterialTheme.typography.bodyMedium, fontWeight = if (impulse) FontWeight.SemiBold else null, color = if (impulse) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else {
-            Column(Modifier.weight(1f)) {
-                Text(expense.merchant.ifBlank { expense.category }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (expense.merchant.isNotBlank()) CategoryChip(expense.category)
-                    if (expense.needsCategory) Text(context.getString(R.string.component_needs_category), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                    else if (expense.source == com.spendingbuddy.app.SOURCE_AUTO) Text(context.getString(R.string.component_auto), style = MaterialTheme.typography.labelMedium.copy(fontFamily = PennyType.Mono), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    Text(if (impulse) context.getString(R.string.component_impulse) else expense.reason, style = MaterialTheme.typography.bodyMedium, fontWeight = if (impulse) FontWeight.SemiBold else null, color = if (impulse) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(expense.merchant.ifBlank { expense.category }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (expense.source == com.spendingbuddy.app.SOURCE_AUTO) Surface(shape = PennyShapes.Sm, color = t.accent.copy(alpha = .12f)) {
+                    Text(context.getString(R.string.component_auto), color = t.accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp))
                 }
             }
-            Text(rupees(expense.amountPaise), style = MaterialTheme.typography.titleMedium, color = if (impulse) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+            val reasonText = if (impulse) expense.category else expense.reason
+            Text(
+                if (expense.needsCategory) context.getString(R.string.component_needs_category) else reasonText,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (expense.needsCategory) FontWeight.SemiBold else null,
+                color = if (expense.needsCategory) t.accent else t.muted, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
         }
-        }
+        Text(rupees(expense.amountPaise), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = if (impulse) t.danger else t.text, modifier = Modifier.padding(start = 8.dp))
     }
 }
 

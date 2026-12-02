@@ -288,25 +288,23 @@ fun PennyNavBar(items: List<PennyNavItem>, selectedRoute: String?, onSelect: (St
     val reduced = LocalReducedMotion.current
     val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.4f
     val index = items.indexOfFirst { it.route == selectedRoute }.coerceAtLeast(0)
-    BoxWithConstraints(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        val width = maxWidth / items.size
-        val x by animateDpAsState(width * index + 4.dp, PennyMotion.smooth(reduced), label = "navIndicator")
-        Row(Modifier.fillMaxWidth().height(if (large) 80.dp else 64.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(t.surface).border(1.dp, t.border, CircleShape).selectableGroup()) {
-            items.forEachIndexed { i, item ->
-                Column(
-                    Modifier.weight(1f).fillMaxHeight()
-                        .then(if (i == index) Modifier.background(t.accent.copy(alpha = .14f), CircleShape) else Modifier)
-                        .selectable(i == index, role = Role.Tab) {
-                            if (i != index) { PennyHaptics.perform(view, PennyHaptic.Tick, haptics); onSelect(item.route) }
-                        }.padding(vertical = if (large) 6.dp else 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(item.icon, item.label, tint = if (i == index) t.accent else t.muted, modifier = Modifier.size(22.dp))
-                    Text(item.label, style = if (large) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelMedium, color = if (i == index) t.text else t.muted, maxLines = 1)
-                }
+    Row(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp).height(if (large) 80.dp else 64.dp)
+        .shadow(6.dp, CircleShape).clip(CircleShape).background(t.surface).border(1.dp, t.border, CircleShape).selectableGroup()) {
+        items.forEachIndexed { i, item ->
+            Column(
+                Modifier.weight(1f).fillMaxHeight()
+                    .padding(if (large) 5.dp else 4.dp)
+                    .clip(CircleShape)
+                    .then(if (i == index) Modifier.background(t.accent.copy(alpha = .14f)) else Modifier)
+                    .selectable(i == index, role = Role.Tab) {
+                        if (i != index) { PennyHaptics.perform(view, PennyHaptic.Tick, haptics); onSelect(item.route) }
+                    }.padding(vertical = if (large) 6.dp else 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+            ) {
+                Icon(item.icon, item.label, tint = if (i == index) t.accent else t.muted, modifier = Modifier.size(22.dp))
+                Text(item.label, style = if (large) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelMedium, color = if (i == index) t.text else t.muted, maxLines = 1)
             }
         }
-        Box(Modifier.offset(x = x).width(width - 8.dp).height(2.dp).align(Alignment.TopStart).background(t.accent, CircleShape))
     }
 }
 

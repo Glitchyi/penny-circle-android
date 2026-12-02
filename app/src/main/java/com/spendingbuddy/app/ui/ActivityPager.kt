@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.spendingbuddy.app.*
+import com.spendingbuddy.app.ui.system.PennyRings
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -110,7 +111,8 @@ private fun WeekPage(state: BuddyState, now: ZonedDateTime, pagesBack: Int, page
                     color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
-                DayChart(start, totals, today, hasPurchases = groups.map { it.date }.toSet()) { day ->
+                val credits = remember(state) { DailyCredits(state) }
+                DayChart(start, totals, today, hasPurchases = groups.map { it.date }.toSet(), limitFor = { d -> credits.forDate(d).limit }) { day ->
                     headerIndex[day]?.let { scope.launch { listState.animateScrollToItem(it) } }
                 }
             }
@@ -168,7 +170,7 @@ private fun WeekHeader(range: WeekRange, today: LocalDate, pagesBack: Int, pageC
 }
 
 @Composable
-private fun DayChart(start: LocalDate, totals: List<Long>, today: LocalDate, hasPurchases: Set<LocalDate>, onDay: (LocalDate) -> Unit) {
+private fun DayChart(start: LocalDate, totals: List<Long>, today: LocalDate, hasPurchases: Set<LocalDate>, limitFor: (LocalDate) -> Long, onDay: (LocalDate) -> Unit) {
     val context = LocalContext.current
     val dayNames = context.resources.getStringArray(R.array.activity_day_names)
     val max = totals.maxOfOrNull { it }?.coerceAtLeast(1L) ?: 1L
@@ -190,16 +192,12 @@ private fun DayChart(start: LocalDate, totals: List<Long>, today: LocalDate, has
                     .clearAndSetSemantics { contentDescription = label },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(rupees(total).replace("₹", ""), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(2.dp))
-                val h = if (total <= 0) 3 else (CHART_BAR_MAX_DP * total / max).toInt().coerceAtLeast(6)
-                Box(
-                    Modifier.fillMaxWidth(.6f).height(h.dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                        .background(if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = .35f))
-                )
-                Text(if (compactLabels) dayNames[i].take(1) else dayNames[i], style = MaterialTheme.typography.labelMedium, fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
-                // Today is marked by weight and a dot, not by colour alone.
-                Box(Modifier.padding(top = 2.dp).size(5.dp).clip(CircleShape).background(if (isToday) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent))
+                val tokens = LocalPennyTokens.current
+                val limit = limitFor(day)
+                val progress = if (limit <= 0) 0f else total.toFloat() / limit
+                PennyRings(progress, 0f, 0f, label, size = 30.dp, stroke = 3.5.dp, overLimit = total > limit)
+                Spacer(Modifier.height(5.dp))
+                Text(if (compactLabels) dayNames[i].take(1) else dayNames[i], style = MaterialTheme.typography.labelMedium, color = if (isToday) tokens.text else tokens.muted, fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
             }
         }
     }

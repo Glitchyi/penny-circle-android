@@ -93,6 +93,22 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
+@Composable
+private fun RingLegend(color: Color, label: String, value: String, total: String) {
+    val tokens = LocalPennyTokens.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(9.dp).clip(PennyShapes.Full).background(color))
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = tokens.muted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(value, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = tokens.text)
+                Text(" / $total", style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = tokens.muted)
+            }
+        }
+    }
+}
+
 private val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)
 private val shortDateFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
@@ -245,35 +261,36 @@ fun TodayScreen(
                         if (progress >= 1f && closedRings.add("$date:$ring")) PennyHaptics.perform(view, PennyHaptic.RingClose, state.haptics)
                     }
                 }
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth()) {
                     PennyCard(Modifier.fillMaxWidth().enterRise(0)) {
-                        Text("TODAY", style = MaterialTheme.typography.labelMedium, color = tokens.muted)
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                            Text("₹", style = MaterialTheme.typography.headlineLarge, color = tokens.muted)
-                            RollingNumber(rupees(spent).removePrefix("₹"), style = MaterialTheme.typography.displayLarge)
-                        }
-                        PennyRings(
-                            todayProgress, weekProgress, calmProgress,
-                            "Today ${rupees(spent)} of ${rupees(credit.limit)}. Week ${rupees(weekSpent)} of ${rupees(state.weeklyLimitPaise)}. No impulse for $noImpulse of 7 days.",
-                            Modifier.align(Alignment.CenterHorizontally),
-                            overLimit = spent > credit.limit
-                        )
-                        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("TODAY · ${rupees(credit.limit)}", style = MaterialTheme.typography.labelMedium, color = tokens.accent)
-                            Text("WEEK · ${rupees(state.weeklyLimitPaise)}", style = MaterialTheme.typography.labelMedium, color = tokens.ringWeek)
-                            Text("NO IMPULSE", style = MaterialTheme.typography.labelMedium, color = tokens.ringCalm)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            PennyRings(
+                                todayProgress, weekProgress, calmProgress,
+                                "Today ${rupees(spent)} of ${rupees(credit.limit)}. Week ${rupees(weekSpent)} of ${rupees(state.weeklyLimitPaise)}. No impulse for $noImpulse of 7 days.",
+                                overLimit = spent > credit.limit
+                            )
+                            Spacer(Modifier.width(18.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                RingLegend(tokens.accent, "Today", rupees(spent), rupees(credit.limit))
+                                RingLegend(tokens.ringWeek, "Week", rupees(weekSpent), rupees(state.weeklyLimitPaise))
+                                RingLegend(tokens.ringCalm, "No impulse", "$noImpulse", "7")
+                            }
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp, start = 6.dp, end = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                         weekDays(state, date, credits).forEach { day ->
                             val progress = if (day.future) 0f else budgetIntensity(day.spent, day.limit)
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 PennyRings(progress, 0f, 0f, "${day.name}: ${rupees(day.spent)} of ${rupees(day.limit)}", size = 28.dp, stroke = 3.dp, overLimit = day.spent > day.limit)
+                                Spacer(Modifier.height(5.dp))
                                 Text(day.name.take(1), style = MaterialTheme.typography.labelMedium, color = if (day.today) tokens.text else tokens.muted)
                             }
                         }
                     }
-                    Text("${rupees(spent)} of ${rupees(credit.limit)} today · ${rupees(weekSpent)} this week · $noImpulse of 7 impulse-free days", style = MaterialTheme.typography.bodyMedium, color = tokens.muted, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    Text(
+                        if (spent > credit.limit) "${rupees(spent - credit.limit)} over today’s limit · $noImpulse of 7 impulse-free days"
+                        else "${rupees(credit.limit - spent)} left today · $noImpulse days without impulse buys",
+                        style = MaterialTheme.typography.bodyMedium, color = tokens.muted, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                     if (credit.rollover > 0 || credit.deduction > 0) {
                         Text(
                             if (credit.rollover > 0) stringResource(R.string.credit_received, rupees(credit.rollover))
@@ -319,26 +336,13 @@ fun TodayScreen(
             if (todayExpenses.isEmpty()) item { EmptyState(Modifier.enterRise(3), watching = state.autoDetect) }
             else item {
                 Column(
-                    // The size animation sits inside the glass, because it clips and would cut off the shadow.
-                    Modifier.fillMaxWidth().enterRise(3).glass(RoundedCornerShape(24.dp)).then(if (reduced) Modifier else Modifier.animateContentSize())
+                    Modifier.fillMaxWidth().enterRise(3).then(if (reduced) Modifier else Modifier.animateContentSize()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     todayExpenses.forEachIndexed { index, e ->
                         key(e.id) {
                             // Rows rise in one after another; a purchase added later rises in on its own.
-                            PennyRow(
-                                title = e.merchant.ifBlank { e.category },
-                                detail = e.reason,
-                                modifier = Modifier.fillMaxWidth().enterRise(4 + index.coerceAtMost(4)),
-                                onClick = onPurchase?.let { open -> { open(e) } },
-                                trailing = {
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(rupees(e.amountPaise), style = MaterialTheme.typography.titleMedium, color = tokens.text)
-                                        if (e.reason == IMPULSE) Text("Impulse", color = tokens.danger, style = MaterialTheme.typography.labelMedium)
-                                        if (e.source == "auto") Text("Auto", color = tokens.muted, style = MaterialTheme.typography.labelMedium)
-                                    }
-                                }
-                            )
-                            if (index < todayExpenses.lastIndex) HorizontalDivider(thickness = 1.dp, color = tokens.border)
+                            PurchaseRow(e, modifier = Modifier.fillMaxWidth().enterRise(4 + index.coerceAtMost(4)), onClick = onPurchase?.let { open -> { open(e) } })
                         }
                     }
                 }

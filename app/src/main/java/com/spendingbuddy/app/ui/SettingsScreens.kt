@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -235,8 +238,8 @@ private fun TimerOptions(options: List<Int>, selected: Int, default: Int, onSele
 @Composable
 internal fun GroupLabel(title: String) {
     Text(
-        title.uppercase(),
-        style = MaterialTheme.typography.labelMedium.copy(fontFamily = PennyType.Mono),
+        title,
+        style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 6.dp, bottom = 8.dp).semantics { heading(); contentDescription = title }
     )
@@ -252,7 +255,12 @@ internal fun GroupDivider() {
 internal fun SettingsGroup(title: String, modifier: Modifier = Modifier, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier) {
         GroupLabel(title)
-        Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)), content = content)
+        val tokens = LocalPennyTokens.current
+        Column(
+            Modifier.fillMaxWidth().clip(PennyShapes.Lg).background(tokens.surface)
+                .then(if (tokens.dark) Modifier.border(1.dp, tokens.border, PennyShapes.Lg) else Modifier),
+            content = content
+        )
         if (footer != null) Text(
             footer,
             style = MaterialTheme.typography.bodyMedium,

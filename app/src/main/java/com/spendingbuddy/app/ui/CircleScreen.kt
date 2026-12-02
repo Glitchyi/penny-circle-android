@@ -141,12 +141,9 @@ private fun NoCircleContent(
         val tokens = LocalPennyTokens.current
         NotebookSurface(Modifier.fillMaxWidth().enterRise(0)) {
             Box(
-                Modifier.size(52.dp).background(
-                    Brush.linearGradient(listOf(tokens.accent.copy(alpha = 0.30f), tokens.accent2.copy(alpha = 0.22f))),
-                    CircleShape
-                ),
+                Modifier.size(52.dp).background(tokens.accent.copy(alpha = 0.16f), CircleShape),
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Rounded.Groups, null, Modifier.size(28.dp), tint = if (tokens.dark) Color.White else tokens.accent) }
+            ) { Icon(Icons.Rounded.Groups, null, Modifier.size(28.dp), tint = tokens.accent) }
             Spacer(Modifier.height(14.dp))
             Text(context.getString(R.string.circle_copy_spend_side_by_side), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(6.dp))
