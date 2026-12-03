@@ -1,5 +1,24 @@
 # Build evidence — Penny Circle 0.3.1 (versionCode 4)
 
+## PR #1 release lint comparison, 3 December 2026
+
+On Windows, the same JDK 21 and Gradle wrapper reported 69 warnings at the PR base (`b4c253a`) and 91 at the pre-fix PR head (`7fec20a`). Both had zero errors and two hints. Comparing XML findings by issue ID, source, message and code identified 22 additions and zero removals.
+
+A clean worktree at the same pre-fix head reproduced Cloud's 82 warnings. Its lint cache started empty. A process-local HTTPS proxy made Google Maven unreachable while Maven Central remained reachable. Exactly nine findings disappeared, all `GradleDependency` notices from `app/build.gradle.kts`. Every other finding matched, including the three `NewerVersionAvailable` notices. All nine were also present on the local PR base. The Cloud handoff contains totals only, so the historical Cloud network or cache state cannot be confirmed directly.
+
+| AndroidX artifact | Declared | Available in local lint metadata |
+| --- | --- | --- |
+| compose:compose-bom | 2025.08.00 | 2026.12.00 |
+| activity:activity-compose | 1.10.1 | 1.13.0 |
+| core:core-ktx | 1.16.0 | 1.19.1 |
+| lifecycle:lifecycle-runtime-ktx, lifecycle-runtime-compose, lifecycle-process, lifecycle-service | 2.9.2 | 2.11.1 (four findings) |
+| navigation:navigation-compose | 2.9.3 | 2.10.2 |
+| work:work-runtime-ktx | 2.10.3 | 2.12.0 |
+
+Fix revision `3c49715` resolves all 22 PR-added findings. Tick uses CLOCK_TICK on Android 13 and SEGMENT_TICK from API 34, correcting one InlinedApi warning. Three obsolete haptic SDK checks were corrected or removed. The segmented control reads its animated offset during placement. The direct SMS receiver uses the preferences extension with synchronous commit. Its release bytecode still calls Editor.commit(). Sixteen strings and plurals left unused by the redesign were removed.
+
+With normal repository access, the corrected release lint report matches the base finding for finding (zero errors, 69 warnings, two hints). Core passed 182 tests with two optional skips, Android JVM passed all 94 tests, and debug assembly succeeded.
+
 ## PR #1 local verification, 3 December 2026 (IST)
 
 Tested source `d04471e74614f9c0e82d1c35390d9f548d7a1f52` after applying both Cloud handoff commits to `4bf4622`. On Windows with JDK 21.0.13 and the Gradle wrapper, `gradlew.bat :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug` succeeded. Core passed 182 tests with two optional skips. All 94 Android JVM tests passed. Local release lint reported **0 errors, 91 warnings and 2 hints** (Cloud reported 82 warnings). Debug APK SHA-256 `61b21cb419efd75ef11fc6760ab37cd1a6cc37407652ec08ef7c36d7fbb2a4f4` matched the installed APK. The packaged manifest includes the SMS delivery receiver visibility query.
