@@ -2,6 +2,8 @@
 
 package com.spendingbuddy.app.ui
 
+import com.spendingbuddy.app.ui.system.PennyButtonSize
+import com.spendingbuddy.app.ui.system.PennyButton
 import androidx.compose.ui.platform.LocalContext
 import com.spendingbuddy.app.R
 
@@ -42,7 +44,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.ui.draw.rotate
+import com.spendingbuddy.app.ui.system.PennyCard
+import com.spendingbuddy.app.ui.system.PennyRings
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -52,7 +57,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -153,7 +157,7 @@ fun OnboardingFlow(
 
     Scaffold(
         containerColor = Color.Transparent,
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { PennyToastHost(it) } },
         bottomBar = {
             Column(
                 Modifier.fillMaxWidth().background(tokens.bg.copy(alpha = 0.96f)).imePadding().navigationBarsPadding()
@@ -167,14 +171,15 @@ fun OnboardingFlow(
                 )
                 if (largeText) {
                     if (step > 0) TextButton(onClick = ::goBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(context.getString(R.string.onboarding_back)) }
-                    AccentButton(
+                    PennyButton(
                         onClick = {
                             if (step == ONBOARDING_STEPS - 1) {
                                 val limits = limitsOrShowError()
                                 if (limits != null) onComplete(name.trim().take(40), limits.dailyPaise, limits.weeklyPaise, automaticTracking, reminders)
                             } else if (step == 3 && needsSource) onNotificationAccess() else advance()
                         },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        size = com.spendingbuddy.app.ui.system.PennyButtonSize.Large,
                         haptics = state.haptics
                     ) {
                         Text(if (step == ONBOARDING_STEPS - 1) context.getString(R.string.onboarding_finish_setup) else if (step == 0) context.getString(R.string.onboarding_get_started) else if (step == 3 && needsSource) context.getString(R.string.onboarding_connect_payment_alerts) else context.getString(R.string.onboarding_continue))
@@ -184,14 +189,15 @@ fun OnboardingFlow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (step > 0) TextButton(onClick = ::goBack, modifier = Modifier.heightIn(min = 52.dp)) { Text(context.getString(R.string.onboarding_back)) }
-                    AccentButton(
+                    PennyButton(
                         onClick = {
                             if (step == ONBOARDING_STEPS - 1) {
                                 val limits = limitsOrShowError()
                                 if (limits != null) onComplete(name.trim().take(40), limits.dailyPaise, limits.weeklyPaise, automaticTracking, reminders)
                             } else if (step == 3 && needsSource) onNotificationAccess() else advance()
                         },
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                        modifier = Modifier.weight(1f),
+                        size = com.spendingbuddy.app.ui.system.PennyButtonSize.Large,
                         haptics = state.haptics
                     ) {
                         Text(if (step == ONBOARDING_STEPS - 1) context.getString(R.string.onboarding_finish_setup) else if (step == 0) context.getString(R.string.onboarding_get_started) else if (step == 3 && needsSource) context.getString(R.string.onboarding_connect_payment_alerts) else context.getString(R.string.onboarding_continue))
@@ -292,37 +298,35 @@ fun OnboardingFlow(
 private fun WelcomeStep() {
     val context = LocalContext.current
     val t = LocalPennyTokens.current
-    Eyebrow(context.getString(R.string.onboarding_a_friendly_daily_check_in))
-    Text(context.getString(R.string.onboarding_a_clearer_day_shared_with_your), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
-    Text(
-        context.getString(R.string.onboarding_penny_circle_is_a_small_shared),
-        style = MaterialTheme.typography.bodyLarge,
-        color = t.muted
-    )
-    NotebookSurface(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(54.dp).clip(CircleShape).background(Brush.linearGradient(listOf(t.accent.copy(alpha = 0.28f), t.accent.copy(alpha = 0.18f)))),
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Rounded.AutoAwesome, null, tint = t.accent, modifier = Modifier.size(27.dp)) }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(context.getString(R.string.onboarding_today), style = MaterialTheme.typography.labelMedium.copy(fontFamily = PennyType.Mono, letterSpacing = 1.2.sp), color = t.muted)
-                Text(context.getString(R.string.onboarding_one_honest_day_at_a_time), style = MaterialTheme.typography.titleMedium, color = t.text)
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            listOf(context.getString(R.string.onboarding_m), context.getString(R.string.onboarding_t), context.getString(R.string.onboarding_w), context.getString(R.string.onboarding_t), context.getString(R.string.onboarding_f), context.getString(R.string.onboarding_s), context.getString(R.string.onboarding_s)).forEachIndexed { index, day ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Box(Modifier.size(if (index == 4) 30.dp else 24.dp).border(if (index == 4) 3.dp else 2.dp, if (index == 4) t.accent else t.border, CircleShape))
-                    Text(day, style = MaterialTheme.typography.labelSmall.copy(fontFamily = PennyType.Mono), color = if (index == 4) t.text else t.muted)
+    Column(
+        Modifier.fillMaxWidth().clip(PennyShapes.Lg)
+            .background(Brush.linearGradient(listOf(t.accent.copy(alpha = .18f), t.ringWeek.copy(alpha = .14f), t.ringCalm.copy(alpha = .18f))))
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        PennyCard(Modifier.rotate(-3f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PennyRings(.76f, .6f, 1f, context.getString(R.string.welcome_sample_rings), size = 56.dp, stroke = 6.dp)
+                Column {
+                    Text(context.getString(R.string.onboarding_today), style = MaterialTheme.typography.labelMedium, color = t.muted)
+                    Text(context.getString(R.string.welcome_sample_budget), style = MaterialTheme.typography.titleMedium, color = t.text)
                 }
             }
         }
+        PennyCard(Modifier.align(Alignment.End).rotate(2f)) {
+            Text(context.getString(R.string.welcome_sample_member), style = MaterialTheme.typography.titleMedium, color = t.text)
+            Text(context.getString(R.string.welcome_sample_checkin), style = MaterialTheme.typography.bodyMedium, color = t.muted)
+        }
+        PennyCard(Modifier.rotate(-2f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Rounded.EmojiEvents, null, tint = t.accent)
+                Text(context.getString(R.string.welcome_sample_streak), style = MaterialTheme.typography.labelLarge, color = t.text)
+            }
+        }
     }
+    Text(context.getString(R.string.onboarding_one_honest_day_at_a_time), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+    Text(context.getString(R.string.onboarding_penny_circle_is_a_small_shared), style = MaterialTheme.typography.bodyLarge, color = t.muted)
     Text(context.getString(R.string.onboarding_your_expenses_stay_on_this_phone), style = MaterialTheme.typography.bodyMedium, color = t.muted)
-    Text(context.getString(R.string.onboarding_no_account_to_create_no_finance), style = MaterialTheme.typography.bodyMedium, color = t.muted)
 }
 
 @Composable

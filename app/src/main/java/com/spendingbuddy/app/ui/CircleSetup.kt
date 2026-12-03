@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,7 +71,7 @@ fun CircleCreateScreen(
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTitle(context.getString(R.string.circle_copy_create_a_circle), onBack) },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { PennyToastHost(snackbar) }
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState()),
@@ -138,7 +137,7 @@ fun CircleInviteScreen(
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTitle(if (groupName.isBlank()) context.getString(R.string.circle_copy_join_code) else context.getString(R.string.circle_copy_join_code_for, groupName), onBack) },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { PennyToastHost(snackbar) }
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState()),
@@ -303,7 +302,7 @@ fun CircleJoinScreen(
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTitle(context.getString(R.string.circle_copy_join_with_a_code), onBack) },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { PennyToastHost(snackbar) }
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState()),

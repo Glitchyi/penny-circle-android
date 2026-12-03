@@ -29,10 +29,9 @@ import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import com.spendingbuddy.app.ui.system.PennyTray
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -79,8 +78,6 @@ fun PurchaseDetailsSheet(
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val tokens = LocalPennyTokens.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true,
-        confirmValueChange = { !busy || it != androidx.compose.material3.SheetValue.Hidden })
     val isImpulse = expense.kind == "expense" && expense.reason == IMPULSE
     val isAuto = expense.source == SOURCE_AUTO
     val now = System.currentTimeMillis()
@@ -94,12 +91,7 @@ fun PurchaseDetailsSheet(
         else -> stringResource(R.string.purchase_hold_complete)
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!busy) onDismiss() },
-        sheetState = sheetState,
-        containerColor = tokens.surface,
-        contentColor = tokens.text
-    ) {
+    PennyTray(onDismiss = { if (!busy) onDismiss() }, dismissEnabled = !busy) {
         DialogSystemBars()
         Column(
             Modifier

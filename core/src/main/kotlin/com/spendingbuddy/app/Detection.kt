@@ -75,10 +75,15 @@ object PaymentMessageParser {
     // A clipped identifier or bank footer is never a safe merchant to auto-name.
     private val unsafeMerchant = Regex("""(?i)\b(?:a/?c|account|beneficiary|vpa|upi|ref(?:erence)?|utr|rrn|txn|transaction|balance|bal|avl|available|limit|call|sms|helpline|customer care)\b""")
 
+    // Bank templates use non-breaking spaces and sometimes insert invisible format marks inside words.
+    private val formatMarks = Regex("""[\u200B\u200E\u200F\u2060\uFEFF]""")
+    private val abbreviatedDebit = Regex("""(?i)(\b(?:a/c|acct?|account|card)\b[ \t:*#xX0-9.-]{0,24}(?:(?:was|is|not|will|be)\s+){0,3})dr\.?(?=\s*(?:by\s+|for\s+|with\s+)?(?:INR|Rs\.?|₹))""")
+
     fun parse(text: String, title: String = ""): ParsedPayment? {
         val raw = listOf(title, text).filter { it.isNotBlank() }.joinToString("\n")
         if (raw.isBlank() || raw.length > 1200) return null
-        val flat = raw.replace(Regex("""\s+"""), " ").trim()
+        val normalized = formatMarks.replace(raw, "").map { if (Character.isSpaceChar(it)) ' ' else it }.joinToString("")
+        val flat = abbreviatedDebit.replace(normalized, "$1debited ").replace(Regex("""\s+"""), " ").trim()
 
         if (otpCredential.containsMatchIn(flat)) return null
         if (otp.containsMatchIn(flat) && !otpWarning.containsMatchIn(flat)) return null
@@ -90,7 +95,7 @@ object PaymentMessageParser {
         val amount = amountNear(flat, debit.range.first) ?: return null
         if (amount <= 0 || amount > MAX_DETECTED_PAISE) return null
 
-        val path = upiPath.find(raw)
+        val path = upiPath.find(normalized)
         var kind = when {
             cash.containsMatchIn(flat) -> PaymentKind.CASH
             path != null -> if (path.groupValues[1].equals("P2M", true)) PaymentKind.UPI_MERCHANT else PaymentKind.UPI_PERSON
@@ -105,7 +110,7 @@ object PaymentMessageParser {
             else -> listOf(atName, creditedName, toName).firstNotNullOfOrNull { pattern ->
                 // A name needs letters: "SMS BLOCK to 919951860002" is a helpline, not a shop.
                 pattern.findAll(flat).map { it.groupValues[1].trim() }.firstOrNull { it.any(Char::isLetter) && !notAName.containsMatchIn(it) }
-            } ?: loneNameLine(raw)
+            } ?: loneNameLine(normalized)
         }.orEmpty()
         if (kind == PaymentKind.UNKNOWN && isPersonHandle(rawName)) kind = PaymentKind.UPI_PERSON
         val merchant = cleanMerchant(rawName).takeUnless { unsafeMerchant.containsMatchIn(it) }.orEmpty()
@@ -175,6 +180,10 @@ fun looksLikeBusinessSender(address: String): Boolean {
     return a.count(Char::isLetter) >= 3
 }
 
+/** Carrier-prefixed Indian business header, optionally with its message category suffix. */
+private val carrierHeader = Regex("""(?i)[a-z]{2}-[a-z]{6}(?:-[tspg])?""")
+fun isCarrierBusinessHeader(value: String) = carrierHeader.matches(value.trim())
+
 private class BuiltIn(val category: String, val reason: String, vararg val words: String)
 
 private val builtInMerchants = listOf(
@@ -234,6 +243,9 @@ fun isDuplicateDetection(state: BuddyState, payment: ParsedPayment, now: Long): 
             (m.ref.isEmpty() || payment.ref.isEmpty() || m.ref == payment.ref)
     }
     if (seen) return true
+    if (payment.ref.isNotEmpty() && state.recentDetections.any {
+            it.ref == payment.ref && it.amountPaise == payment.amountPaise && now - it.at in 0..86_400_000L
+        }) return true
     val today = dateInIndia(now)
     // The user typed this purchase in themselves a moment ago.
     return state.expenses.any { it.source != SOURCE_AUTO && it.kind == "expense" && it.date == today && it.amountPaise == payment.amountPaise && now - it.updatedAt in 0..MANUAL_DUPLICATE_WINDOW_MS }

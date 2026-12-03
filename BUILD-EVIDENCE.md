@@ -1,5 +1,87 @@
 # Build evidence — Penny Circle 0.3.1 (versionCode 4)
 
+## PR #1 release lint comparison, 3 December 2026
+
+On Windows, the same JDK 21 and Gradle wrapper reported 69 warnings at the PR base (`b4c253a`) and 91 at the pre-fix PR head (`7fec20a`). Both had zero errors and two hints. Comparing XML findings by issue ID, source, message and code identified 22 additions and zero removals.
+
+A clean worktree at the same pre-fix head reproduced Cloud's 82 warnings. Its lint cache started empty. A process-local HTTPS proxy made Google Maven unreachable while Maven Central remained reachable. Exactly nine findings disappeared, all `GradleDependency` notices from `app/build.gradle.kts`. Every other finding matched, including the three `NewerVersionAvailable` notices. All nine were also present on the local PR base. The Cloud handoff contains totals only, so the historical Cloud network or cache state cannot be confirmed directly.
+
+| AndroidX artifact | Declared | Available in local lint metadata |
+| --- | --- | --- |
+| compose:compose-bom | 2025.08.00 | 2026.12.00 |
+| activity:activity-compose | 1.10.1 | 1.13.0 |
+| core:core-ktx | 1.16.0 | 1.19.1 |
+| lifecycle:lifecycle-runtime-ktx, lifecycle-runtime-compose, lifecycle-process, lifecycle-service | 2.9.2 | 2.11.1 (four findings) |
+| navigation:navigation-compose | 2.9.3 | 2.10.2 |
+| work:work-runtime-ktx | 2.10.3 | 2.12.0 |
+
+Fix revision `3c49715` resolves all 22 PR-added findings. Tick uses CLOCK_TICK on Android 13 and SEGMENT_TICK from API 34, correcting one InlinedApi warning. Three obsolete haptic SDK checks were corrected or removed. The segmented control reads its animated offset during placement. The direct SMS receiver uses the preferences extension with synchronous commit. Its release bytecode still calls Editor.commit(). Sixteen strings and plurals left unused by the redesign were removed.
+
+With normal repository access, the corrected release lint report matches the base finding for finding (zero errors, 69 warnings, two hints). Core passed 182 tests with two optional skips, Android JVM passed all 94 tests, and debug assembly succeeded.
+
+## PR #1 local verification, 3 December 2026 (IST)
+
+Tested source `d04471e74614f9c0e82d1c35390d9f548d7a1f52` after applying both Cloud handoff commits to `4bf4622`. On Windows with JDK 21.0.13 and the Gradle wrapper, `gradlew.bat :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug` succeeded. Core passed 182 tests with two optional skips. All 94 Android JVM tests passed. Local release lint reported **0 errors, 91 warnings and 2 hints** (Cloud reported 82 warnings). Debug APK SHA-256 `61b21cb419efd75ef11fc6760ab37cd1a6cc37407652ec08ef7c36d7fbb2a4f4` matched the installed APK. The packaged manifest includes the SMS delivery receiver visibility query.
+
+### Android 16 payment detection
+
+Fresh API 36 Google APIs x86_64 telephony AVD `Penny_PR1_Dec03`, WHPX acceleration required, serial `emulator-5590`. Onboarding used a synthetic profile and automatic tracking. A disposable SMS role holder (`lab.penny.sms`, outside the app's built-in SMS package list) discarded incoming messages and posted synthetic carrier alerts separately on command. A second ordinary notification listener compared fixture fields in memory and recorded only test IDs and comparison flags. Android notification privacy controls stayed enabled. All counts below are local purchases / pending reviews.
+
+| Delivery or action | Observed result |
+| --- | --- |
+| Cold direct modem debit with RECEIVE_SMS and Penny Circle's listener disconnected | After Home and `am kill`, no PID and `stopped=false`. The named-sender modem SMS started a process. Counts went 0/0 → 1/0, source Auto, hold exactly 600,000 ms, direct result Added. A repeat cold-start trial later went 6/0 → 7/0 within 1.55 seconds of host-side injection, including polling. |
+| Keep on Today | 1/0 remained, and the purchase's hold became zero. |
+| Notification first | A readable alert from the SMS role holder alone took 1/0 → 2/0 and preserved the direct timestamp. Its matching direct SMS left 2/0 and recorded Skipped. |
+| Direct first | Direct SMS took 2/0 → 3/0. Its matching notification left 3/0. In the repeat cold-start trial, the observer confirmed a readable matching notification and counts stayed at 7/0 with the direct timestamp unchanged. |
+| Equal amounts | Two more ₹75 modem payments with distinct references took 3/0 → 4/0 → 5/0. |
+| Android 16 redaction | For a separate OTP-bearing fixture alert, the observer saw the SMS app label and Android's hidden-content text in place of the expected fields. Counts stayed 5/0 and the direct timestamp stayed fixed. This input also qualified for the OTP filter. The readable notification-first case above produced an entry. |
+| Multipart modem SMS | A long synthetic debit took 5/0 → 6/0. An independent repeat with a fresh reference took 6/0 → 7/0. On the repeat, the role holder confirmed two decoded PDUs, a 153-character first part and the debit verb split across the boundary. |
+| Filters | OTP, credit, refund and failed-payment direct SMS each recorded a new NoMatch and left 7/0. An ordinary-number debit left 7/0 and preserved the last direct timestamp. |
+| Undo on Today | 7/0 → 6/0. Existing core tests for excluding a held purchase from the circle snapshot until expiry and sharing immediately on Keep both passed. |
+| Review control | After the second cold-start trial, a debit to a new shop took 7/0 → 7/1 and recorded Review. |
+
+### API 36 Background tracking and remaining device checks
+
+Settings → Automatic tracking → Background tracking showed “Last direct bank SMS · 12/3/26 10:50 AM · Purchase added” and the optimized battery row. The row opened Android's App battery usage list. Selecting Penny Circle → Allow background usage → Unrestricted and returning with Back changed the row to “Exempt from Android battery optimization.” The app PID stayed the same. Removing the test exemption and returning to the app restored “Android battery optimization is enabled.”
+
+The Xiaomi guidance points users to Background autostart and the No restrictions battery setting. Actual HyperOS menu paths, the owner's default messaging app, locked-screen delivery and overnight reliability remain physical Xiaomi 15 checks. This run used debug signing and the emulator only.
+
+## PR #1 cloud verification, 2–3 December 2026 (IST)
+
+On the PR head `4bf4622`, Gradle 8.13 and JDK 21 completed `:core:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug`. Core passed 182 tests and skipped two optional evaluations (external UCI corpus and online iroh). Android JVM passed all 94. Release lint reported zero errors, 82 warnings and two hints. Debug assembly succeeded.
+
+The same tasks succeeded after adding the Android 11+ package visibility query required by `Telephony.Sms.getDefaultSmsPackage()` and clarifying Background tracking guidance. The query for SMS delivery receivers is present in the packaged debug manifest. The core suite covers duplicate references, equal-value payments with different references, Undo, and the circle snapshot before and after the hold. No production signing was performed.
+
+### Direct delivery, fallback and Background tracking on API 33
+
+A fresh Android 13 AOSP emulator ran the corrected debug APK. A disposable SMS role holder discarded incoming messages and posted synthetic carrier notifications on command. It was outside Penny Circle’s SMS package list. Direct SMS and notification-listener permissions were enabled, and the listener was disconnected for the cold-start test. The tests used generated data only.
+
+- Cold delivery exposed a diagnostic ordering issue. Android started Penny Circle for a debit after `am kill` and the expense reached disk, but the broadcast timed out during follow-up work before the latest outcome was saved. The direct receiver now commits the result on its worker before scheduling the hold release or posting a card. All four Gradle tasks succeeded after this change, with 276 passes, two optional skips and release lint at zero errors, 82 warnings and two hints.
+- With the fix, the test confirmed no PID and `stopped=false` before injecting a synthetic SMS through Android’s telephony service. The manifest receiver recorded one ₹75 Auto purchase, an exact 600,000 ms hold, and the timestamped Added outcome. A separate named-sender debit from the emulator modem console also restarted the killed process and recorded one additional purchase.
+- A notification alone from the default SMS fixture saved a second ₹75 payment with a different reference and left the direct status unchanged. Its matching direct SMS reported Skipped. A two-part direct SMS (the debit verb split across PDUs) added a third payment. The matching notification and then an independent fourth referenced notification left four distinct ₹75 purchases and zero pending candidates.
+- OTP, credit, refund and failed-payment SMS each produced NoMatch. A payment from an ordinary phone number changed neither the count nor the direct status. The saved state contained no tested message bodies or sender addresses. The direct diagnostics contained only outcome and time.
+- In Settings → Automatic tracking → Background tracking the accessibility tree showed the latest direct outcome and time. The battery row opened Android settings. Changing the emulator battery exemption there and returning with Back refreshed the row from optimized to exempt. The exemption was restored afterward.
+
+### Notification visibility on API 36
+
+Both emulators used software CPU emulation. API 36 needed extended system watchdog and hardware timeouts to boot and keep system services running, so these runs provide no latency or overnight reliability measurement. The corrected APK again recorded a cold direct debit, a separate notification-first debit with a different reference, and the direct repeat as Skipped. It also recognized the joined multipart debit, rejected the four non-payment cases and ignored an ordinary sender. API 33 supplied the Settings round-trip evidence above. A System UI timeout interrupted the additional API 36 Settings check.
+
+One API 36 fallback notification was posted but produced no new entry. A controlled follow-up used a second notification listener that compared metadata in memory and logged only flags and synthetic test IDs. Android delivered one fixture alert with the expected carrier header and text. For the next, it substituted the SMS app label and the system’s redacted notification message. Penny Circle recorded only the alert with readable fields. Its direct status stayed unchanged. This demonstrates one reason a notification-only fallback can miss a payment. The exact content delivered for the initial miss was not observed.
+
+After the emulator checks, the Settings footer was updated to explain notification redaction. The four Gradle tasks passed again. Final debug APK SHA-256: `96d592de8b051fde58fbe650a6cf22974145962634800ee6ad24a98e87cb6019`.
+
+Xiaomi-specific wording was checked in source. Physical Xiaomi 15 checks remain open for actual menu paths, autostart, locked-screen and overnight delivery, Doze, and the notification format exposed by the installed messaging app. These synthetic tests establish delivery from specific inputs. They cannot identify a message Android never delivered or establish future uptime. No production key was used.
+
+## SMS reliability cloud handoff, 2 December 2026
+
+Core and Android JVM tests ran with 276 passes and two optional skips (UCI and online iroh). The API 36 emulator received a synthetic named-sender debit with the app backgrounded, recorded one ₹123.45 expense, and kept that total after a repeat, an OTP, and an ordinary phone-number message. The local status contained only the outcome and time. This exercise preceded final tightening of the debit abbreviation pattern and notification source checks. The emulator was closed. HyperOS, actual default SMS app notification fallback and overnight/Doze delivery still need validation. A final local signing run was interrupted for transfer to cloud. No signed artifact was verified for this checkpoint.
+
+## Calm Rings PR follow-up, 2 December 2026
+
+Built the debug APK and ran `:core:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug` with JDK 21. Core passed 179 tests with two optional evaluations skipped (online iroh and the external UCI SMS dataset). All 94 Android JVM tests passed. Release lint reported zero errors, 90 warnings and two hints.
+
+On an isolated API 36 emulator at 360 dp, the welcome screen exposed the sample rings, member check-in and streak in its accessibility tree. At 200% font with animator duration set to zero, Get started opened the profile step. At normal font size, a synthetic user finished onboarding using manual entry, saved a ₹1 purchase, and activated Undo on the new feedback surface. Today returned to ₹0 and zero items. Physical devices and spoken TalkBack output were not tested in this run.
+
 ## Daily credit and rotary dial development build — 2 December 2026
 
 Core and Android JVM suites recorded 269 passes, two skips and zero failures. Release lint reported zero errors, 57 warnings and two hints. Debug and ARM64 release assembly succeeded. A local verification APK passed v3 signature verification with the established production certificate and the 16 KB ZIP alignment check. The published release was not updated.

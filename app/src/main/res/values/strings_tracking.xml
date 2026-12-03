@@ -39,4 +39,18 @@
     <string name="tracking_enter_the_shop_name">Enter the shop name</string>
     <string name="tracking_save">Save shop rule</string>
     <string name="tracking_remove_this_rule">Remove this rule</string>
+    <string name="sms_background_title">Background tracking</string>
+    <string name="sms_background_restricted">Android reports background activity is restricted.</string>
+    <string name="sms_battery_exempt">Exempt from Android battery optimization.</string>
+    <string name="sms_battery_optimized">Android battery optimization is enabled.</string>
+    <string name="sms_background_help">Android can start Penny Circle for a new bank SMS when its process is closed. After a force stop, open Penny Circle again. The last result covers only direct bank SMS received while tracking. If no new result appears, check Bank SMS permission above. The SMS app fallback needs a visible sender and payment text. Android can hide notification content. Penny Circle cannot tell why an alert never arrived.</string>
+    <string name="sms_app_info">Open app info</string>
+    <string name="sms_xiaomi_help">In Xiaomi Settings, search for Background autostart and enable Penny Circle. In Penny Circle app info, open Battery saver and choose No restrictions. Menu names vary by HyperOS version. Check autostart on the phone.</string>
+    <string name="sms_no_history">No direct bank SMS recorded while tracking since installing this update.</string>
+    <string name="sms_last_result">Last direct bank SMS · %1$s · %2$s</string>
+    <string name="sms_added">Purchase added</string>
+    <string name="sms_review">Awaiting review</string>
+    <string name="sms_no_match">No completed payment recognized</string>
+    <string name="sms_skipped">Already counted or tracking unavailable</string>
+    <string name="sms_error">Processing did not finish. Check Today.</string>
 </resources>

@@ -1,5 +1,9 @@
 # Penny Circle — scope and remaining work
 
+- [ ] On a physical Xiaomi 15, verify the HyperOS autostart and battery menu paths, locked-screen and overnight delivery, and notifications from its actual default SMS app.
+
+- [x] Match the Calm Rings welcome collage and use themed feedback for existing snackbar messages and Undo actions.
+
 - [x] Implement opt-in next-day overspending deductions and one-day rollover with explicit finish-day approval.
 - [x] Put 0 after 9 on the dial and add an accessible center delete button with optional touch feedback.
 - [ ] Verify the finish-day prompt, TalkBack announcements and the feel of dial haptics on both physical phones.

@@ -16,6 +16,29 @@ class DetectionTest {
 
     // ---- Messages that are payments -------------------------------------------------------------------------
 
+    @Test fun handlesBankTypographyWithoutWeakeningRejections() {
+        assertEquals(12345L, parse("A/c XX42 Dr. by INR\u202f123.45 at SWIGGY Ref 12345678")?.amountPaise)
+        assertEquals(7500L, parse("A/c XX42 deb\u200Bited Rs.\u00A075 to SWIGGY")?.amountPaise)
+        assertNull(parse("Consult Dr. INR 500 at SWIGGY"))
+        assertNull(parse("A/c XX42 will be Dr. by INR 123.45 at SWIGGY"))
+        assertNull(parse("A/c XX42 Dr. by INR 123.45. Transaction fail\u200Bed"))
+        assertNull(parse("O\u200BTP 123456 to pay. A/c Dr. by INR 123.45"))
+    }
+
+    @Test fun notificationFallbackRequiresACarrierHeader() {
+        assertTrue(isCarrierBusinessHeader("AD-HDFCBK-T"))
+        assertTrue(isCarrierBusinessHeader("vm-sbiupi"))
+        assertFalse(isCarrierBusinessHeader("Maya"))
+        assertFalse(isCarrierBusinessHeader("+919876543210"))
+    }
+
+    @Test fun repeatedReferencedAlertAfterShortWindowIsStillOnePayment() {
+        val payment = parse("Sent Rs.75 to SWIGGY Ref 12345678")!!
+        val state = (applyDetection(on, payment, now) as DetectionOutcome.Added).state
+        assertTrue(isDuplicateDetection(state, payment, now + 600_000L))
+        assertFalse(isDuplicateDetection(state, parse("Sent Rs.75 to SWIGGY Ref 98765432")!!, now + 600_000L))
+    }
+
     @Test fun hdfcUpi() {
         val p = parse("Sent Rs.240.00 From HDFC Bank A/C *1234 To SWIGGY On 13/11/26 Ref 123456789012 Not You? Call 18002586161/SMS BLOCK UPI to 7308080808")!!
         assertEquals(24000L, p.amountPaise); assertEquals("Swiggy", p.merchant); assertEquals("123456789012", p.ref)

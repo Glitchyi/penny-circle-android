@@ -3,7 +3,6 @@
 package com.spendingbuddy.app.ui
 
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarHost
 import android.graphics.Bitmap
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedContent
@@ -41,13 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.spendingbuddy.app.R
-import android.view.HapticFeedbackConstants
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -68,6 +67,19 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.spendingbuddy.app.ui.system.PennyCard
+import com.spendingbuddy.app.ui.system.PennyRings
+import com.spendingbuddy.app.ui.system.RollingNumber
+import com.spendingbuddy.app.ui.system.PennyHaptic
+import com.spendingbuddy.app.ui.system.PennyHaptics
+import com.spendingbuddy.app.ui.system.PennySegmented
+import com.spendingbuddy.app.ui.system.PennyButton
+import com.spendingbuddy.app.ui.system.PennyButtonVariant
+import com.spendingbuddy.app.ui.system.PennyButtonSize
+import com.spendingbuddy.app.ui.system.PennyField
+import com.spendingbuddy.app.ui.system.PennyTray
+import com.spendingbuddy.app.ui.system.PennyChip
+import com.spendingbuddy.app.ui.system.PennyRow
 import androidx.compose.ui.unit.sp
 import com.spendingbuddy.app.*
 import com.spendingbuddy.app.p2p.*
@@ -79,6 +91,22 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+
+@Composable
+private fun RingLegend(color: Color, label: String, value: String, total: String) {
+    val tokens = LocalPennyTokens.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(9.dp).clip(PennyShapes.Full).background(color))
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = tokens.muted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(value, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = tokens.text)
+                Text(" / $total", style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = tokens.muted)
+            }
+        }
+    }
+}
 
 private val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)
 private val shortDateFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
@@ -134,7 +162,7 @@ fun TodayScreen(
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { PennyToastHost(it) } },
         topBar = {
             Row(
                 Modifier.statusBarsPadding().padding(horizontal = 18.dp).padding(top = 12.dp, bottom = 4.dp),
@@ -159,22 +187,17 @@ fun TodayScreen(
                 ) { Icon(Icons.Outlined.Settings, stringResource(R.string.purchase_settings), Modifier.size(22.dp)) }
             }
         },
-        bottomBar = bottomBar,
-        // With automatic tracking on, typing a purchase in is the fallback, so its button is smaller.
-        floatingActionButtonPosition = if (state.autoDetect) FabPosition.End else FabPosition.Center,
-        floatingActionButton = {
-            if (state.autoDetect) SecondaryButton(onClick = onAdd) {
-                Icon(PennyIcons.Add, null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.purchase_add_by_hand))
-            } else AccentButton(
-                onClick = onAdd,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                haptics = state.haptics
-            ) {
-                Icon(PennyIcons.Add, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.purchase_add))
+        bottomBar = {
+            Column {
+                PennyButton(
+                    onClick = onAdd,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+                    variant = PennyButtonVariant.Primary,
+                    size = PennyButtonSize.Large,
+                    haptics = state.haptics,
+                    leadingIcon = PennyIcons.Add
+                ) { Text(stringResource(R.string.purchase_add)) }
+                bottomBar()
             }
         }
     ) { padding ->
@@ -226,37 +249,55 @@ fun TodayScreen(
                 }
             }
             item {
-                val weekOver = weekSpent > state.weeklyLimitPaise
-                val impulse = impulseStats(state.expenses, date)
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    TodayHero(
-                        spent = spent,
-                        limit = credit.limit,
-                        days = weekDays(state, date, credits),
-                        streak = streakCount,
-                        compact = compact,
-                        modifier = Modifier.fillMaxWidth().enterRise(0)
-                    )
-                    if (credit.rollover > 0) Text(stringResource(R.string.credit_received, rupees(credit.rollover)))
-                    if (credit.deduction > 0) Text(stringResource(R.string.credit_deducted, rupees(credit.deduction)))
-                    val cleanValue = pluralStringResource(R.plurals.purchase_impulse_free_days, impulse.freeDays, impulse.freeDays)
-                    val largeText = LocalDensity.current.fontScale >= 1.3f
-                    val cleanCaption = when {
-                        largeText && impulse.weekCount > 0 -> stringResource(R.string.purchase_impulse_short, rupees(impulse.weekPaise))
-                        largeText -> stringResource(R.string.purchase_no_impulse_short)
-                        impulse.weekCount > 0 -> stringResource(R.string.purchase_impulse_week, rupees(impulse.weekPaise))
-                        else -> stringResource(R.string.purchase_no_impulse_week)
+                val todayProgress = budgetIntensity(spent, credit.limit)
+                val weekProgress = budgetIntensity(weekSpent, state.weeklyLimitPaise)
+                val noImpulse = noImpulseDaysThisWeek(state.expenses, date)
+                val calmProgress = noImpulse / 7f
+                val closedRings = remember { mutableSetOf<String>() }
+                val view = LocalView.current
+                LaunchedEffect(date, todayProgress, weekProgress, calmProgress, state.haptics) {
+                    listOf("today" to todayProgress, "week" to weekProgress, "calm" to calmProgress).forEach { (ring, progress) ->
+                        if (progress >= 1f && closedRings.add("$date:$ring")) PennyHaptics.perform(view, PennyHaptic.RingClose, state.haptics)
                     }
-                    if (LocalDensity.current.fontScale > COMPACT_FONT_SCALE) {
-                        Column(Modifier.fillMaxWidth().padding(top = 12.dp).fadeInContent(100), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile(stringResource(R.string.purchase_this_week), rupees(weekSpent), stringResource(R.string.purchase_of_limit, rupees(state.weeklyLimitPaise)), Modifier.fillMaxWidth(), progress = budgetIntensity(weekSpent, state.weeklyLimitPaise), over = weekOver)
-                            StatTile(stringResource(R.string.purchase_impulse_free), cleanValue, cleanCaption, Modifier.fillMaxWidth(), over = impulse.weekCount > 0 && impulse.freeDays == 0)
+                }
+                Column(Modifier.fillMaxWidth()) {
+                    PennyCard(Modifier.fillMaxWidth().enterRise(0)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            PennyRings(
+                                todayProgress, weekProgress, calmProgress,
+                                "Today ${rupees(spent)} of ${rupees(credit.limit)}. Week ${rupees(weekSpent)} of ${rupees(state.weeklyLimitPaise)}. No impulse for $noImpulse of 7 days.",
+                                overLimit = spent > credit.limit
+                            )
+                            Spacer(Modifier.width(18.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                RingLegend(tokens.accent, "Today", rupees(spent), rupees(credit.limit))
+                                RingLegend(tokens.ringWeek, "Week", rupees(weekSpent), rupees(state.weeklyLimitPaise))
+                                RingLegend(tokens.ringCalm, "No impulse", "$noImpulse", "7")
+                            }
                         }
-                    } else {
-                        Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min).enterRise(1), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile(stringResource(R.string.purchase_this_week), rupees(weekSpent), stringResource(R.string.purchase_of_limit, rupees(state.weeklyLimitPaise)), Modifier.weight(1f).fillMaxHeight(), progress = budgetIntensity(weekSpent, state.weeklyLimitPaise), over = weekOver)
-                            StatTile(stringResource(R.string.purchase_impulse_free), cleanValue, cleanCaption, Modifier.weight(1f).fillMaxHeight(), over = impulse.weekCount > 0 && impulse.freeDays == 0)
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp, start = 6.dp, end = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        weekDays(state, date, credits).forEach { day ->
+                            val progress = if (day.future) 0f else budgetIntensity(day.spent, day.limit)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                PennyRings(progress, 0f, 0f, "${day.name}: ${rupees(day.spent)} of ${rupees(day.limit)}", size = 28.dp, stroke = 3.dp, overLimit = day.spent > day.limit)
+                                Spacer(Modifier.height(5.dp))
+                                Text(day.name.take(1), style = MaterialTheme.typography.labelMedium, color = if (day.today) tokens.text else tokens.muted)
+                            }
                         }
+                    }
+                    Text(
+                        if (spent > credit.limit) "${rupees(spent - credit.limit)} over today’s limit · $noImpulse of 7 impulse-free days"
+                        else "${rupees(credit.limit - spent)} left today · $noImpulse days without impulse buys",
+                        style = MaterialTheme.typography.bodyMedium, color = tokens.muted, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                    if (credit.rollover > 0 || credit.deduction > 0) {
+                        Text(
+                            if (credit.rollover > 0) stringResource(R.string.credit_received, rupees(credit.rollover))
+                            else stringResource(R.string.credit_deducted, rupees(credit.deduction)),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = tokens.accent,
+                            modifier = Modifier.padding(top = 4.dp).clip(PennyShapes.Sm).background(tokens.accent.copy(alpha = .12f)).padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
                     }
                     if (status == DayStatus.Done || status == DayStatus.Grace || status == DayStatus.Late) {
                         Spacer(Modifier.height(gapLarge))
@@ -294,14 +335,13 @@ fun TodayScreen(
             if (todayExpenses.isEmpty()) item { EmptyState(Modifier.enterRise(3), watching = state.autoDetect) }
             else item {
                 Column(
-                    // The size animation sits inside the glass, because it clips and would cut off the shadow.
-                    Modifier.fillMaxWidth().enterRise(3).glass(RoundedCornerShape(24.dp)).then(if (reduced) Modifier else Modifier.animateContentSize())
+                    Modifier.fillMaxWidth().enterRise(3).then(if (reduced) Modifier else Modifier.animateContentSize()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     todayExpenses.forEachIndexed { index, e ->
                         key(e.id) {
                             // Rows rise in one after another; a purchase added later rises in on its own.
-                            PurchaseRow(e, modifier = Modifier.enterRise(4 + index.coerceAtMost(4)), flat = true, onClick = onPurchase?.let { open -> { open(e) } })
-                            if (index < todayExpenses.lastIndex) HorizontalDivider(thickness = 1.dp, color = tokens.border)
+                            PurchaseRow(e, modifier = Modifier.fillMaxWidth().enterRise(4 + index.coerceAtMost(4)), onClick = onPurchase?.let { open -> { open(e) } })
                         }
                     }
                 }
@@ -309,7 +349,8 @@ fun TodayScreen(
         }
         }
     }
-    RocketCelebration(play = launching, haptics = state.haptics, onFinished = { launching = false }, modifier = Modifier.fillMaxSize())
+    RocketCelebration(play = launching, haptics = state.haptics, onFinished = { }, modifier = Modifier.fillMaxSize())
+    ConfettiCelebration(play = launching, haptics = state.haptics, onFinished = { launching = false }, modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -360,6 +401,7 @@ fun AddSheet(state: BuddyState, initial: Expense? = null, onDismiss: () -> Unit,
     var submitted by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val view = LocalView.current
     val amountErrorText = stringResource(R.string.purchase_error_amount)
     val rawFields = if (submitted) purchaseFieldErrors(amount, category, reason, date) else PurchaseFieldErrors()
     val fields = PurchaseFieldErrors(
@@ -368,13 +410,15 @@ fun AddSheet(state: BuddyState, initial: Expense? = null, onDismiss: () -> Unit,
         reason = rawFields.reason?.let { stringResource(R.string.purchase_error_reason) },
         date = rawFields.date?.let { stringResource(R.string.purchase_error_date) }
     )
-    fun back() { if (!busy) { if (step == 1) step = 0 else onDismiss() } }
-    ModalBottomSheet(
-        onDismissRequest = { if (!busy) onDismiss() },
-        containerColor = MaterialTheme.colorScheme.surface,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !busy || it != SheetValue.Hidden })
-    ) {
+    fun back() {
+        if (!busy) {
+            if (step == 1) {
+                PennyHaptics.perform(view, PennyHaptic.Threshold, state.haptics)
+                step = 0
+            } else onDismiss()
+        }
+    }
+    PennyTray(onDismiss = { if (!busy) onDismiss() }, dismissEnabled = !busy) {
         DialogSystemBars()
         ModalStepBackHandler { back() }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())) {
@@ -402,21 +446,30 @@ fun AddSheet(state: BuddyState, initial: Expense? = null, onDismiss: () -> Unit,
                 AmountStep(amount, { amount = it; error = null }, dial, { dial = it }, state.haptics)
                 ErrorText(error ?: fields.amount)
                 Spacer(Modifier.height(12.dp))
-                AccentButton(
-                    onClick = { if (amountToPaise(amount) == null || amountToPaise(amount) == 0L) error = amountErrorText else { error = null; step = 1 } },
+                PennyButton(
+                    onClick = {
+                        if (amountToPaise(amount) == null || amountToPaise(amount) == 0L) {
+                            PennyHaptics.perform(view, PennyHaptic.Reject, state.haptics)
+                            error = amountErrorText
+                        } else {
+                            error = null
+                            PennyHaptics.perform(view, PennyHaptic.Threshold, state.haptics)
+                            step = 1
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     haptics = state.haptics
                 ) { Text(stringResource(R.string.purchase_details_next)) }
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.purchase_amount_summary, amountToPaise(amount)?.let(::rupees) ?: amount), modifier = Modifier.weight(1f).semantics { fields.amount?.let { error(it) } }, style = MaterialTheme.typography.titleMedium)
-                    TextButton(enabled = !busy, onClick = { step = 0 }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.purchase_change_amount)) }
+                    TextButton(enabled = !busy, onClick = { PennyHaptics.perform(view, PennyHaptic.Threshold, state.haptics); step = 0 }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.purchase_change_amount)) }
                 }
                 ErrorText(fields.amount)
                 DetailsStep(state, category, { category = it; presetError = null }, reason, { reason = it; presetError = null }, merchant, { merchant = it; presetError = null }, date, { date = it }, note, { note = it }, saveAsPreset, { saveAsPreset = it; presetError = null }, fields, presetError, !busy)
                 ErrorText(error)
                 Spacer(Modifier.height(16.dp))
-                AccentButton(onClick = {
+                PennyButton(onClick = {
                     submitted = true
                     error = null
                     val invalid = purchaseFieldErrors(amount, category, reason, date)
@@ -430,9 +483,13 @@ fun AddSheet(state: BuddyState, initial: Expense? = null, onDismiss: () -> Unit,
                             }
                             // Stable id makes a retry an upsert, including after cancellation/rotation.
                             error = onSave((initial ?: Expense(id = expenseId)).copy(date = date, amountPaise = requireNotNull(amountToPaise(amount)), merchant = merchant, category = category, reason = reason, note = note))
-                            if (error == null) onDismiss()
+                            if (error == null) {
+                                PennyHaptics.perform(view, PennyHaptic.Confirm, state.haptics)
+                                onDismiss()
+                            } else PennyHaptics.perform(view, PennyHaptic.Reject, state.haptics)
                         } finally { busy = false }
                     }
+                    else PennyHaptics.perform(view, PennyHaptic.Reject, state.haptics)
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth(), haptics = state.haptics) { Text(stringResource(R.string.purchase_save)) }
             }
             }
@@ -446,7 +503,13 @@ fun AddSheet(state: BuddyState, initial: Expense? = null, onDismiss: () -> Unit,
 private fun AmountStep(amount: String, onAmount: (String) -> Unit, dial: Boolean, onDial: (Boolean) -> Unit, haptics: Boolean) {
     AmountDisplay(amount)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        SegmentedToggle(listOf(stringResource(R.string.purchase_keypad), stringResource(R.string.purchase_dial)), if (dial) 1 else 0, { onDial(it == 1) }, Modifier.width(200.dp))
+        PennySegmented(
+            listOf(stringResource(R.string.purchase_keypad), stringResource(R.string.purchase_dial)),
+            if (dial) 1 else 0,
+            { onDial(it == 1) },
+            Modifier.width(200.dp),
+            haptics
+        )
     }
     if (dial) RotaryAmountInput(value = amount, onValueChange = onAmount, haptics = haptics, onUseKeypad = { onDial(false) })
     else Keypad(amount, onAmount, haptics)
@@ -471,8 +534,7 @@ private fun DetailsStep(state: BuddyState, category: String, onCategory: (String
     LazyRowChips(state.reasons, reason, onReason, enabled)
     ErrorText(errors.reason)
     if (reason == IMPULSE) Text(stringResource(R.string.purchase_impulse_notice), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
-    OutlinedTextField(merchant, onMerchant, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.purchase_merchant_optional)) }, singleLine = true, enabled = enabled,
-        isError = presetMessage != null, supportingText = presetMessage?.let { message -> { Text(message) } })
+    PennyField(merchant, onMerchant, stringResource(R.string.purchase_merchant_optional), Modifier.fillMaxWidth(), enabled, presetMessage)
     if (merchant.isNotBlank() && !hasPresetNamed(state.presets, merchant) && state.presets.size < MAX_PRESETS) {
         Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).toggleable(saveAsPreset, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onSaveAsPreset), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.purchase_save_preset, merchant.trim()), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -482,14 +544,17 @@ private fun DetailsStep(state: BuddyState, category: String, onCategory: (String
     if (state.name.isNotBlank()) Spacer(Modifier.height(6.dp))
     Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.purchase_when), style = MaterialTheme.typography.titleMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Pill(stringResource(R.string.purchase_today), date == todayIndia().toString(),onClick = if (enabled) ({ onDate(todayIndia().toString()) }) else null); Pill(stringResource(R.string.purchase_yesterday), date == todayIndia().minusDays(1).toString(), onClick = if (enabled) ({ onDate(todayIndia().minusDays(1).toString()) }) else null) }
-    OutlinedTextField(date, onDate, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.purchase_date_label)) }, singleLine = true, enabled = enabled,
-        isError = errors.date != null, supportingText = errors.date?.let { message -> { Text(message) } })
-    OutlinedTextField(note, onNote, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(stringResource(R.string.purchase_note_optional)) }, singleLine = true, enabled = enabled)
+    PennyField(date, onDate, stringResource(R.string.purchase_date_label), Modifier.fillMaxWidth(), enabled, errors.date)
+    PennyField(note, onNote, stringResource(R.string.purchase_note_optional), Modifier.fillMaxWidth().padding(top = 8.dp), enabled)
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun LazyRowChips(values: List<String>, selected: String, onSelected: (String) -> Unit, enabled: Boolean = true) { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { values.forEach { Pill(it, it == selected, onClick = if (enabled) ({ onSelected(it) }) else null) } } }
+private fun LazyRowChips(values: List<String>, selected: String, onSelected: (String) -> Unit, enabled: Boolean = true) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        values.forEach { value -> PennyChip(value, value == selected, enabled = enabled, onClick = { onSelected(value) }) }
+    }
+}
 
 @Composable
 fun FinishSheet(state: BuddyState, date: String, onConfirm: suspend (Long) -> String?, onAdd: () -> Unit, onDismiss: () -> Unit) {
@@ -501,24 +566,30 @@ fun FinishSheet(state: BuddyState, date: String, onConfirm: suspend (Long) -> St
     val transferable = credit.transferable(total)
     val offer = state.rolloverEnabled && transferable > 0 && localDate.plusDays(1) >= todayIndia()
     var rollOver by rememberSaveable(date, transferable) { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() },
-        sheetState = rememberModalBottomSheetState(confirmValueChange = { !busy || it != SheetValue.Hidden })) { DialogSystemBars(); Column(Modifier.fillMaxWidth().padding(24.dp).navigationBarsPadding().verticalScroll(rememberScrollState())) {
+    PennyTray(onDismiss = { if (!busy) onDismiss() }, dismissEnabled = !busy) {
+        DialogSystemBars()
+        Column(Modifier.fillMaxWidth().padding(24.dp).navigationBarsPadding().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.purchase_finish_title, localDate.format(dateFormatter)), style = MaterialTheme.typography.headlineSmall)
         Text(pluralStringResource(R.plurals.purchase_finish_summary, purchases.size, purchases.size, rupees(total), pluralStringResource(R.plurals.purchase_impulse_count, impulses, impulses)), style = MaterialTheme.typography.bodyLarge)
         Text(if (purchases.isEmpty()) stringResource(R.string.purchase_no_spend_question) else if (total <= credit.limit) stringResource(R.string.purchase_under_limit, rupees(credit.limit - total)) else stringResource(R.string.purchase_over_limit, rupees(total - credit.limit)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 14.dp))
-        if (offer) SettingSwitch(
-            stringResource(R.string.credit_finish_rollover, rupees(transferable), localDate.plusDays(1).format(dateFormatter)),
-            rollOver, { rollOver = it }, enabled = !busy
-        )
+        if (offer) Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.credit_finish_rollover, rupees(transferable), localDate.plusDays(1).format(dateFormatter)),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            PennySegmented(listOf("No", "Yes"), if (rollOver) 1 else 0, { rollOver = it == 1 }, Modifier.width(128.dp), state.haptics)
+        }
         ErrorText(error)
-        AccentButton(enabled = !busy, onClick = { scope.launch {
+        PennyButton(enabled = !busy, onClick = { scope.launch {
             busy = true
             try { error = onConfirm(if (offer && rollOver) transferable else 0L); if (error == null) onDismiss() } finally { busy = false }
-        } }, modifier = Modifier.fillMaxWidth(), haptics = state.haptics) { Text(stringResource(if (purchases.isEmpty()) R.string.purchase_no_spend_action else if (localDate == todayIndia()) R.string.purchase_finish_today else R.string.purchase_finish_day)) }
+        } }, modifier = Modifier.fillMaxWidth(), size = PennyButtonSize.Large, haptics = state.haptics) { Text(stringResource(if (purchases.isEmpty()) R.string.purchase_no_spend_action else if (localDate == todayIndia()) R.string.purchase_finish_today else R.string.purchase_finish_day)) }
         Spacer(Modifier.height(10.dp))
-        SecondaryButton(onClick = { if (!busy) onAdd() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.purchase_add_missed)) }
+        PennyButton(variant = PennyButtonVariant.Secondary, onClick = { if (!busy) onAdd() }, enabled = !busy, modifier = Modifier.fillMaxWidth(), haptics = state.haptics) { Text(stringResource(R.string.purchase_add_missed)) }
         Spacer(Modifier.height(12.dp))
-    } }
+        }
+    }
 }
 
 @Composable
@@ -526,9 +597,9 @@ fun ActivityScreen(state: BuddyState, now: ZonedDateTime, bottomBar: @Composable
     Scaffold(
         containerColor = Color.Transparent,
         topBar = { ScreenTitle(stringResource(R.string.shell_activity)) }, bottomBar = bottomBar,
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { PennyToastHost(it) } },
         floatingActionButton = {
-            AccentButton(onClick = onAdd, haptics = state.haptics) {
+            PennyButton(onClick = onAdd, haptics = state.haptics) {
                 Icon(PennyIcons.Add, null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.purchase_add))
@@ -566,7 +637,7 @@ fun ImportScreen(
     val reducedMotion = LocalReducedMotion.current
     Scaffold(
         containerColor = Color.Transparent,
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { PennyToastHost(it) } },
         topBar = { ScreenTitle(stringResource(R.string.import_review_title), ::back) },
         bottomBar = {
             if (step == 1) Surface(shadowElevation = 8.dp) {

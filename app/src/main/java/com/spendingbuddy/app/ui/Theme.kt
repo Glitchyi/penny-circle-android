@@ -9,10 +9,14 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
@@ -111,9 +115,14 @@ object CategoryColors {
 
 /** Small, consistent radii. */
 object PennyShapes {
-    val Small = RoundedCornerShape(8.dp)
-    val Medium = RoundedCornerShape(10.dp)
-    val Large = RoundedCornerShape(12.dp)
+    val Sm = RoundedCornerShape(10.dp)
+    val Md = RoundedCornerShape(16.dp)
+    val Lg = RoundedCornerShape(24.dp)
+    val Xl = RoundedCornerShape(32.dp)
+    val Full = CircleShape
+    val Small = Sm
+    val Medium = Md
+    val Large = Lg
 }
 
 /** Existing contract border roles; these do not define a new spacing or radius scale. */
@@ -146,6 +155,8 @@ class PennyTokens(
     val text: Color,
     val muted: Color,
     val accent: Color,
+    val ringWeek: Color,
+    val ringCalm: Color,
     val accent2: Color,
     val accent3: Color,
     val onAccent: Color,
@@ -155,24 +166,28 @@ class PennyTokens(
 
 fun AppTheme.tokens(): PennyTokens = when (this) {
     AppTheme.LightHorizon -> PennyTokens(
-        bg = c(0xFAFAFB), surface = c(0xFFFFFF), surface2 = c(0xF1F1F5), border = c(0xE3E3EA),
-        rule = c(0x0B0B10), text = c(0x0B0B10), muted = c(0x6B6B7B), accent = c(0x6A3DF5),
-        accent2 = c(0xFF6FB5), accent3 = c(0x4FC3FF), onAccent = c(0xFFFFFF), danger = c(0xB91C1C), dark = false
+        bg = c(0xF6F5F9), surface = c(0xFFFFFF), surface2 = c(0xEFEDF4), border = c(0xE4E1EC),
+        rule = c(0xE4E1EC), text = c(0x14121A), muted = c(0x6B6878), accent = c(0x6A3DF5),
+        ringWeek = c(0x0094E8), ringCalm = c(0x16A262),
+        accent2 = c(0x0094E8), accent3 = c(0x16A262), onAccent = c(0xFFFFFF), danger = c(0xC93F44), dark = false
     )
     AppTheme.VioletNight -> PennyTokens(
-        bg = c(0x0D0B14), surface = c(0x151220), surface2 = c(0x1E1A2D), border = c(0x34304D),
-        rule = c(0xEFEDF8).copy(alpha = 0.30f), text = c(0xEFEDF8), muted = c(0x8F89A6), accent = c(0x9D6BFF),
-        accent2 = c(0xFF5FA2), accent3 = c(0x4B7BFF), onAccent = c(0x0D0B14), danger = c(0xFF6B6B), dark = true
+        bg = c(0x0B0A10), surface = c(0x15131D), surface2 = c(0x1D1A28), border = c(0x2A2638),
+        rule = c(0x2A2638), text = c(0xF4F2FA), muted = c(0x9C97AE), accent = c(0x9D6BFF),
+        ringWeek = c(0x4CC2FF), ringCalm = c(0x3BE08F),
+        accent2 = c(0x4CC2FF), accent3 = c(0x3BE08F), onAccent = c(0x0B0A10), danger = c(0xFF6369), dark = true
     )
     AppTheme.MintNight -> PennyTokens(
-        bg = c(0x08090A), surface = c(0x101212), surface2 = c(0x181B1B), border = c(0x2E3434),
-        rule = c(0xF4F7F6).copy(alpha = 0.28f), text = c(0xF4F7F6), muted = c(0x8D9593), accent = c(0x00E599),
-        accent2 = c(0x22D3EE), accent3 = c(0xA3E635), onAccent = c(0x03120C), danger = c(0xFF6B6B), dark = true
+        bg = c(0x070808), surface = c(0x111313), surface2 = c(0x181B1B), border = c(0x232727),
+        rule = c(0x232727), text = c(0xF1F5F3), muted = c(0x8E9995), accent = c(0x00E599),
+        ringWeek = c(0x59D8FF), ringCalm = c(0xC7F25A),
+        accent2 = c(0x59D8FF), accent3 = c(0xC7F25A), onAccent = c(0x04130D), danger = c(0xFF6B6B), dark = true
     )
     AppTheme.SignalBlue -> PennyTokens(
-        bg = c(0x090B11), surface = c(0x10131B), surface2 = c(0x171B26), border = c(0x2C3447),
-        rule = c(0xEEF2FA).copy(alpha = 0.28f), text = c(0xEEF2FA), muted = c(0x8993A8), accent = c(0x4D9BFF),
-        accent2 = c(0x22D3EE), accent3 = c(0x8B5CF6), onAccent = c(0x04101F), danger = c(0xFF6B6B), dark = true
+        bg = c(0x080A0F), surface = c(0x10131A), surface2 = c(0x171B24), border = c(0x232A36),
+        rule = c(0x232A36), text = c(0xF2F5FA), muted = c(0x8E99AD), accent = c(0x4D9BFF),
+        ringWeek = c(0x8AE0FF), ringCalm = c(0x57E3A6),
+        accent2 = c(0x8AE0FF), accent3 = c(0x57E3A6), onAccent = c(0x050A14), danger = c(0xFF6B70), dark = true
     )
 }
 
@@ -212,6 +227,15 @@ private val GeistMono = FontFamily(
  * resize, and [effects] (no overshoot) for colour and alpha.
  */
 object PennyMotion {
+    fun <T> snappy(reducedMotion: Boolean = false): FiniteAnimationSpec<T> =
+        if (reducedMotion) tween(120, easing = FastOutSlowInEasing) else spring(dampingRatio = 0.8f, stiffness = 800f)
+
+    fun <T> smooth(reducedMotion: Boolean = false): FiniteAnimationSpec<T> =
+        if (reducedMotion) tween(120, easing = FastOutSlowInEasing) else spring(dampingRatio = 0.9f, stiffness = 380f)
+
+    fun <T> bouncy(reducedMotion: Boolean = false): FiniteAnimationSpec<T> =
+        if (reducedMotion) tween(120, easing = FastOutSlowInEasing) else spring(dampingRatio = 0.6f, stiffness = 300f)
+
     fun <T> spatial(): SpringSpec<T> = spring(dampingRatio = 0.7f, stiffness = 380f)
     fun <T> spatialSlow(): SpringSpec<T> = spring(dampingRatio = 0.85f, stiffness = 70f)
     fun <T> effects(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 380f)
@@ -224,32 +248,43 @@ object PennyType {
 }
 
 private fun typography() = Typography(
-    displayLarge = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 56.sp, lineHeight = 62.sp, letterSpacing = (-0.03).em),
-    displayMedium = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.03).em),
-    displaySmall = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.03).em),
-    headlineSmall = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp),
-    titleLarge = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
-    titleMedium = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp),
+    displayLarge = figureStyle(64.sp, 68.sp, FontWeight.Bold, -0.04f),
+    displayMedium = figureStyle(40.sp, 44.sp, FontWeight.Bold, -0.03f),
+    displaySmall = figureStyle(24.sp, 28.sp, FontWeight.SemiBold, -0.02f),
+    headlineLarge = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.02).em),
+    headlineMedium = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.01).em),
+    headlineSmall = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
+    titleLarge = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.01).em),
+    titleMedium = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
+    titleSmall = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
     bodyLarge = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 22.sp),
     bodyMedium = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
-    labelLarge = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
+    bodySmall = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
+    labelLarge = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
+    labelMedium = TextStyle(fontFamily = GeistMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.08.em),
+    labelSmall = TextStyle(fontFamily = GeistMono, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 16.sp),
 ).let { approved ->
     // Unspecified Material roles inherit an approved Geist role rather than platform defaults.
     approved.copy(
-        bodySmall = approved.bodyMedium,
-        labelSmall = approved.labelMedium,
-        titleSmall = approved.titleMedium,
-        headlineMedium = approved.displaySmall,
-        headlineLarge = approved.displayMedium
+        titleSmall = approved.titleSmall
     )
 }
+
+private fun figureStyle(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: FontWeight, tracking: Float) =
+    TextStyle(
+        fontFamily = Geist,
+        fontWeight = weight,
+        fontSize = size,
+        lineHeight = line,
+        letterSpacing = tracking.em,
+        fontFeatureSettings = "tnum"
+    )
 
 private val PennyTypography: Typography = typography()
 
 private val PennyMaterialShapes = Shapes(
-    extraSmall = PennyShapes.Small, small = PennyShapes.Small, medium = PennyShapes.Medium,
-    large = PennyShapes.Large, extraLarge = PennyShapes.Large
+    extraSmall = PennyShapes.Sm, small = PennyShapes.Sm, medium = PennyShapes.Md,
+    large = PennyShapes.Lg, extraLarge = PennyShapes.Xl
 )
 
 /** True when the system animator duration scale is 0 (reduced motion / animations off). */

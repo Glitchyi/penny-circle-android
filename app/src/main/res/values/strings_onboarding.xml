@@ -10,18 +10,10 @@
     <string name="onboarding_penny_circle">PENNY CIRCLE</string>
     <string name="onboarding_your_shared_notebook">YOUR SHARED NOTEBOOK</string>
     <string name="onboarding_you">You</string>
-    <string name="onboarding_a_friendly_daily_check_in">A FRIENDLY DAILY CHECK-IN</string>
-    <string name="onboarding_a_clearer_day_shared_with_your">A clearer day,\nshared with your circle.</string>
     <string name="onboarding_penny_circle_is_a_small_shared">Penny Circle is a small shared notebook for purchases, no-spend days and encouragement from people you trust.</string>
     <string name="onboarding_today">TODAY</string>
     <string name="onboarding_one_honest_day_at_a_time">One honest day at a time</string>
-    <string name="onboarding_m">M</string>
-    <string name="onboarding_t">T</string>
-    <string name="onboarding_w">W</string>
-    <string name="onboarding_f">F</string>
-    <string name="onboarding_s">S</string>
     <string name="onboarding_your_expenses_stay_on_this_phone">Your expenses stay on this phone until you choose to share them with a circle.</string>
-    <string name="onboarding_no_account_to_create_no_finance">No account to create. No finance dashboard to manage. Just a notebook that helps you stay honest and supported.</string>
     <string name="onboarding_01_make_it_yours">01 / MAKE IT YOURS</string>
     <string name="onboarding_what_should_your_circle_call_you">What should your circle call you?</string>
     <string name="onboarding_choose_a_name_and_a_look">Choose a name and a look. You can change both later.</string>
@@ -95,4 +87,9 @@
     <string name="onboarding_source_ready_notices_off">At least one payment source is ready. Purchase notices are off.</string>
     <string name="onboarding_source_missing_notices_allowed">Allow a payment source to enable automatic detection. Purchase notices are allowed.</string>
     <string name="onboarding_source_missing_notices_off">Allow a payment source to enable automatic detection. Purchase notices are off.</string>
+    <string name="welcome_sample_rings">Example daily, weekly and impulse-free rings</string>
+    <string name="welcome_sample_budget">₹380 of ₹500</string>
+    <string name="welcome_sample_member">Maya</string>
+    <string name="welcome_sample_checkin">Finished · 0 impulse purchases</string>
+    <string name="welcome_sample_streak">7-day streak</string>
 </resources>
