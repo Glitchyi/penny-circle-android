@@ -67,14 +67,6 @@
     <string name="purchase_yesterday_open">Yesterday is still open</string>
     <string name="purchase_yesterday_grace">Finish it before 10 AM to keep your streak.</string>
     <string name="purchase_finish_yesterday">Finish yesterday</string>
-    <plurals name="purchase_impulse_free_days"><item quantity="one">%1$d day</item><item quantity="other">%1$d days</item></plurals>
-    <string name="purchase_impulse_short">%1$s impulse</string>
-    <string name="purchase_impulse_week">%1$s impulse this week</string>
-    <string name="purchase_no_impulse_short">No impulse buys</string>
-    <string name="purchase_no_impulse_week">No impulse buys this week</string>
-    <string name="purchase_this_week">This week</string>
-    <string name="purchase_impulse_free">Impulse-free</string>
-    <string name="purchase_of_limit">of %1$s</string>
     <string name="purchase_list_heading">Purchases</string>
     <plurals name="purchase_item_count"><item quantity="one">%1$d item</item><item quantity="other">%1$d items</item></plurals>
     <string name="purchase_circle_friend">A friend in your circle</string>

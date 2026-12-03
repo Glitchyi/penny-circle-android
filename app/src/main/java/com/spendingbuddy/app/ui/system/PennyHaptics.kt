@@ -24,15 +24,16 @@ object PennyHaptics {
         if (!enabled || !view.isHapticFeedbackEnabled || !systemFeedbackEnabled(view)) return
 
         when (event) {
-            PennyHaptic.Tick -> feedback(view, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK)
-            PennyHaptic.Confirm -> feedback(
+            PennyHaptic.Tick -> feedback(
                 view,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    HapticFeedbackConstants.SEGMENT_TICK
+                } else {
+                    HapticFeedbackConstants.CLOCK_TICK
+                }
             )
-            PennyHaptic.Reject -> feedback(
-                view,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
-            )
+            PennyHaptic.Confirm -> feedback(view, HapticFeedbackConstants.CONFIRM)
+            PennyHaptic.Reject -> feedback(view, HapticFeedbackConstants.REJECT)
             PennyHaptic.Threshold -> feedback(
                 view,
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

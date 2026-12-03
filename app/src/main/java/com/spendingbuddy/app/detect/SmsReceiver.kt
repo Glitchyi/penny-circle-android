@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
+import androidx.core.content.edit
 import com.spendingbuddy.app.looksLikeBusinessSender
 
 /**
@@ -25,8 +26,10 @@ class SmsReceiver : BroadcastReceiver() {
                 val app = context.applicationContext
                 PurchaseDetector.onMessage(app, body) { result ->
                     // This worker can lose its process as soon as Android finishes the broadcast.
-                    app.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE).edit()
-                        .putString("result", result.name).putLong("time", System.currentTimeMillis()).commit()
+                    app.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE).edit(commit = true) {
+                        putString("result", result.name)
+                        putLong("time", System.currentTimeMillis())
+                    }
                 }
             } catch (_: Exception) {
                 // A notification failure does not change a decision already saved on this phone.

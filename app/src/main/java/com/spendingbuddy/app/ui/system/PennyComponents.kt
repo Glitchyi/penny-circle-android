@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spendingbuddy.app.ui.LocalPennyTokens
@@ -176,7 +177,7 @@ fun PennySegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
     BoxWithConstraints(modifier.height(48.dp).clip(CircleShape).background(t.surface2).selectableGroup()) {
         val width = maxWidth / options.size
         val x by animateDpAsState(width * selected, PennyMotion.snappy(reduced), label = "segmentThumb")
-        Box(Modifier.offset(x = x).width(width).fillMaxHeight().padding(3.dp).clip(CircleShape).background(t.surface))
+        Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(width).fillMaxHeight().padding(3.dp).clip(CircleShape).background(t.surface))
         Row(Modifier.fillMaxSize()) {
             options.forEachIndexed { index, value ->
                 Box(Modifier.weight(1f).fillMaxHeight().selectable(selected == index, role = Role.RadioButton) {
